@@ -1,6 +1,6 @@
 {
   "name": "ratexp",
-  "version": "0.5.0",
+  "version": "0.6.4",
   "description": "RateXp inside Dynatrace: the web app's Dashboard view, drawn with Strato",
   "scripts": {
     "sync-dashboard": "node scripts/sync-dashboard.mjs",

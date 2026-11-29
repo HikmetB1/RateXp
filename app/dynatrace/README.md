@@ -16,13 +16,14 @@ an app inside Dynatrace.
 ```text
 app/dynatrace/
 ├── ui/app/
-│   ├── pages/Dashboard.tsx   the filters, the timeframe, Download trajectories and the panel grid
+│   ├── pages/Dashboard.tsx   the filters, the timeframe and the panel grid
 │   ├── components/Panel.tsx  one panel: runs the DQL of the panel with useDql, and draws the panel by its kind
+│   ├── components/FeedbackQuery.tsx  the DQL box above the Feedback table, with Download trajectories
 │   ├── components/TrajectoryDetails.tsx  the side panel that "view" in a Feedback row opens
 │   └── dashboard/            dashboard.json (generated, see below) and the logic that the tests cover
 ├── scripts/sync-dashboard.mjs  writes dashboard.json from ../../core/modules/dashboard/ and ../../core/config.yaml
 ├── scripts/deploy-dev.mjs   deploys the dev copy of the RateXp Dynatrace app (npm run deploy:dev)
-├── tests/                   vitest: filters, download, per-day series, environment, dashboard.json drift
+├── tests/                   vitest: filters, typed query, query errors, download, per-day series, environment, dashboard.json drift
 └── app.config.json          the app id my.ratexp, the tenant, and the scopes that the RateXp Dynatrace app reads with
 ```
 

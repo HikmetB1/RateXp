@@ -39,6 +39,9 @@ PANEL_COLUMNS = {
     "top_complaints_by_feedback_theme": ["name", "total"],
     "top_praise_by_feedback_theme": ["name", "total"],
 }
+# The per-day panel in DQL is a time series over the timeframe, one count of good and of bad
+# per day: Dynatrace draws a bar as wide as its day only from makeTimeseries.
+DQL_PANEL_COLUMNS = PANEL_COLUMNS | {"good_bad_over_time": ["makeTimeseries", "good", "bad"]}
 FEEDBACK_COLUMNS = {
     # The Query & table view's rows (GET /feedback), their labels and their conversation:
     # the app draws them in that view's Feedback table.
@@ -56,7 +59,8 @@ FEEDBACK_COLUMNS = {
         "atif",
     ],
     # The web app's Feedback table columns but Trajectory, a column per label group in
-    # place of Labels, and the stored conversation's request_id the Dynatrace app opens it by.
+    # place of Labels, and the stored conversation's request_id the Dynatrace app opens it
+    # by.
     "dynatrace": [
         "When",
         "Type",
@@ -67,7 +71,6 @@ FEEDBACK_COLUMNS = {
         "Eval",
         "Score",
         "Comment",
-        "Session",
         "request_id",
     ],
 }
@@ -103,7 +106,7 @@ def test_every_destination_carries_every_base_panel_with_its_title_and_kind(dest
 def test_base_fields_and_destination_fields_merge_into_one_panel():
     panel = _by_id(clone_dashboard("dynatrace"))["good_bad_over_time"]
     assert set(panel) == {"id", "title", "kind", "dql"}
-    assert "bin(timestamp, 1d)" in panel["dql"]
+    assert "interval:1d" in panel["dql"]
 
 
 def test_a_missing_base_panel_is_refused_by_name(tmp_path, monkeypatch):
@@ -245,7 +248,7 @@ def test_every_dynatrace_panel_takes_the_shared_filter_and_only_ratings_24h_pins
     for panel in dynatrace["panels"]:
         assert panel["dql"].count("{filters}") == 1, panel["id"]
         assert ("from:" in panel["dql"]) == (panel["id"] == "ratings_24h"), panel["id"]
-        for column in PANEL_COLUMNS.get(panel["id"], FEEDBACK_COLUMNS["dynatrace"]):
+        for column in DQL_PANEL_COLUMNS.get(panel["id"], FEEDBACK_COLUMNS["dynatrace"]):
             assert re.search(rf"\b{column}\b", panel["dql"]), (panel["id"], column)
     fragment = dynatrace["filters"]["dql"]
     # The labels and the model sit on the transcript record, so the fragment looks them up

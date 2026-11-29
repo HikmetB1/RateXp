@@ -339,7 +339,8 @@ The [RateXp Dynatrace app](./app/dynatrace/README.md) is one of the destinations
 Dynatrace app shows the feedback that core writes with the `app_be_dynatrace` write adapter,
 when the feedback arrives. The RateXp Dynatrace app has this view:
 
-- **Dashboard:** panels, filters, a time range and **Download trajectories**.
+- **Dashboard:** panels, filters, a time range, and a Feedback table with a DQL box and
+  **Download trajectories**.
 
 See [Destinations](#destinations-where-core-writes-the-feedback) and
 [View options](./docs/read-the-feedback.md#view-options-where-to-see-the-human-evals).

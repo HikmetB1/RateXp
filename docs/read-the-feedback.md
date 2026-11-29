@@ -29,8 +29,8 @@ view option. To switch a destination on, see [Config and env](./config-and-env.m
 | View the conversation of one rating | ✓ | ✓ |  | ✓ |  |  |  |
 | Save the conversation of one rating as JSON | ✓ | ✓ |  |  |  |  |  |
 | Save the conversations that match the filters. See [Download trajectories](#download-trajectories-the-ratings-that-match-the-filters). |  | ✓ |  | ✓ |  |  |  |
-| Find ratings with a query. See [Query box](#query-box-one-language-per-read-source). | ✓ |  |  |  | ✓ |  |  |
-| Save the ratings that a query finds. See [Download trajectories after a query](#download-trajectories-after-a-query-what-the-file-contains). | ✓ |  |  |  |  |  |  |
+| Find ratings with a query. See [Query box](#query-box-one-language-per-read-source). | ✓ |  |  | ✓ | ✓ |  |  |
+| Save the ratings that a query finds. See [Download trajectories after a query](#download-trajectories-after-a-query-what-the-file-contains). | ✓ |  |  | ✓ |  |  |  |
 | Ask questions in plain English |  |  |  |  |  |  | ✓ |
 
 The dashboards show the same panels and filters. For how the dashboards stay the same, see
@@ -57,6 +57,12 @@ The dashboards show the same panels and filters. For how the dashboards stay the
     heading. The side panel of a conversation shows each label on its own line.
   - **Dynatrace dashboard:** A dashboard table has no shared heading, so the name of each label
     column starts with `Labels:`, for example **Labels: Business case**.
+- **Name column:** The feedback table shows the skill of a skill rating and the session ID of a
+  session rating. A skill rating also shows its session ID.
+  - **RateXp app:** The session ID is in small type under the skill.
+  - **RateXp Dynatrace app and Dynatrace dashboard:** A dashboard table cell holds one line.
+    Thus, both show the skill and the session ID on one line, for example
+    `handoff · c267ba5f-901a-4a53-af03-f7b0ccdf97d7`.
 
 ## Filters: narrow the panels
 
@@ -96,6 +102,16 @@ source:
 | Phoenix     | `key:value` filters. Put a value with spaces in quotes: `feedback_theme:"Completion is slow"` |
 | Bluebox     | not supported       |
 
+- **RateXp Dynatrace app:** The DQL box is above the Feedback table. An applied query replaces
+  the filters in the Feedback table only. The other panels keep the filters.
+- **Records in the RateXp Dynatrace app:** The query must return feedback records, for example
+  `fetch logs | filter ratexp.record_type == "feedback" and ratexp.skill_name == "..."`. A query
+  that summarizes the records (`summarize`) shows an error.
+- **Mistakes in the RateXp Dynatrace app:** The DQL box underlines a mistake in red, for example
+  an open quote. **Apply filter** stays off until you correct the mistake.
+- **Time range in the RateXp Dynatrace app:** The time range applies to the query. A query with
+  its own `from:` uses its own range.
+
 ## Download trajectories after a query: what the file contains
 
 The query box shows only the newest `list_view_limit` matches. To get more matches, use
@@ -110,5 +126,9 @@ last query that you ran:
 | `SELECT * FROM feedback WHERE agent = 'claude-code'` | **All** ratings from the `claude-code` agent (skill runs and whole sessions), up to `list_max_limit` ratings. |
 | `SELECT * FROM feedback WHERE eval_name = 'human-satisfaction'` | **All** ratings that answered the `human-satisfaction` eval, up to `list_max_limit` ratings. |
 | A query for several skills, several agents and several evals | The newest `list_view_limit` ratings. |
+
+- **RateXp Dynatrace app:** **Download trajectories** is in the DQL box. After a query, the
+  download contains the newest `list_max_limit` ratings that the last applied query finds. With
+  no query, the download contains the ratings that match the filters.
 
 For `list_view_limit` and `list_max_limit`, see [Config and env](./config-and-env.md).
