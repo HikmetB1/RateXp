@@ -17,13 +17,14 @@ an app inside Dynatrace.
 app/dynatrace/
 ├── ui/app/
 │   ├── pages/Dashboard.tsx   the filters, the timeframe and the panel grid
+│   ├── components/Header.tsx  the app header: the RateXp logo and the Docs button
 │   ├── components/Panel.tsx  one panel: runs the DQL of the panel with useDql, and draws the panel by its kind
 │   ├── components/FeedbackQuery.tsx  the DQL box above the Feedback table, with Download trajectories
 │   ├── components/TrajectoryDetails.tsx  the side panel that "view" in a Feedback row opens
 │   └── dashboard/            dashboard.json (generated, see below) and the logic that the tests cover
 ├── scripts/sync-dashboard.mjs  writes dashboard.json from ../../core/modules/dashboard/ and ../../core/config.yaml
 ├── scripts/deploy-dev.mjs   deploys the dev copy of the RateXp Dynatrace app (npm run deploy:dev)
-├── tests/                   vitest: filters, typed query, query errors, download, per-day series, environment, dashboard.json drift
+├── tests/                   vitest: filters, typed query, query errors, download, per-day series, environment, docs link, dashboard.json drift
 └── app.config.json          the app id my.ratexp, the tenant, and the scopes that the RateXp Dynatrace app reads with
 ```
 
@@ -37,6 +38,8 @@ app/dynatrace/
 - **Environment:** `dashboard.json` keeps the `{environment}` of the DQL. The RateXp Dynatrace
   app fills `{environment}` when the app starts, from its own app id: `dev` when the app id
   ends in `.dev`, else `prod`.
+- **Docs button:** The Docs button in the app header opens the docs site in a new tab. The dev
+  copy opens the docs of the dev core. The RateXp Dynatrace app opens the docs of the prod core.
 
 ## Run locally: start the RateXp Dynatrace app on your machine
 
