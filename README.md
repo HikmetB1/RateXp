@@ -332,7 +332,7 @@ The tests of RateXp ran with these coding agents and models:
 
 ## The RateXp Dynatrace app: read and export the feedback
 <p align="center">
-  <img src="./assets/dynatrace-app.png" alt="The RateXp Dynatrace app" width="720">
+  <img src="./assets/demo-dynatrace.gif" alt="RateXp demo - rating a whole Claude Code session, opening the rating in the RateXp Dynatrace app and filtering the Feedback table with a DQL query" width="720">
 </p>
 
 The [RateXp Dynatrace app](./app/dynatrace/README.md) is one of the destinations: the RateXp
