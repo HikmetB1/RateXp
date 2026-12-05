@@ -62,13 +62,28 @@
   - The skill author sees how people rate the skill in real work, not only in the tests of
     the skill author.
 
-**Easy to adopt:** Install the RateXp plugin one time for each coding agent. See
+**Easy to adopt:** Each end user of a coding agent installs the RateXp plugin one time. OR the
+developer bundles the RateXp SDK with their own agent one time. See
 [Quick start](#quick-start-install-ratexp).
 
 <!-- shared:start quick-start -->
 ## Quick start: install RateXp
 
-Install the RateXp plugin one time. Do the steps for your coding agent.
+There are two ways to install RateXp, depending on who installs it:
+
+- **[Coding agent and skill users](#coding-agent-and-skill-users-install-the-ratexp-plugin):**
+  The end user installs the RateXp plugin in the coding agent (for example, Claude Code or
+  the Cursor CLI), as the admin, the vendor or a skill author asks. RateXp then collects their
+  human evals on a session or a skill run.
+- **[Agent developers](#agent-developers-bundle-the-ratexp-sdk-with-the-agent):** A developer
+  adds the RateXp SDK to their own agent or agentic app. RateXp then collects the human evals
+  of its end users on a run, where the run happened.
+
+### Coding agent and skill users: install the RateXp plugin
+
+The admin or the vendor of a coding agent, or the author of a skill, asks the users to
+install RateXp. A user can also install RateXp alone. Each user installs the RateXp plugin
+one time, with the steps for their coding agent.
 
 **Claude Code:**
 
@@ -124,7 +139,7 @@ Install the RateXp plugin one time. Do the steps for your coding agent.
 - **Updates:** When a newer version of the plugin is available, RateXp shows a message that
   tells how to update.
 
-### How to give a rating: the command and the survey
+#### How to give a rating: the command and the survey
 
 Type this command in the coding agent:
 
@@ -161,6 +176,78 @@ RateXp then stores one rating for each eval that you rated, for each part that y
 - **Consent:** RateXp stores a conversation only with consent, and redacts each stored
   conversation. See
   [Transcripts](#feature-transcripts) and [Redaction](#feature-redaction).
+
+<!-- shared:start sdk-quick-start -->
+### Agent developers: bundle the RateXp SDK with the agent
+
+A developer builds their own agent or agentic app, for example, a chatbot, a pull request
+review agent, an agent that summarizes Jira tickets, etc. The developer ships the agent with
+the RateXp SDK. At the end of a run, the agent asks its users the human evals where the run
+happened, and the users answer in their own words.
+
+1. **Install the SDK:** Type the command, or add `ratexp` to `requirements.txt` or
+   `package.json`.
+
+   <!-- tabs -->
+   **Python:**
+
+   ```bash
+   pip install ratexp
+   ```
+
+   **TypeScript:**
+
+   ```bash
+   npm install ratexp
+   ```
+
+2. **Ask for a rating at the end of a run:** Post the question where the person is, then
+   send the reply of the person to RateXp.
+
+   <!-- tabs -->
+   **Python:**
+
+   ```python
+   from ratexp import RateXp
+
+   rx = RateXp(agent="acme-review-bot")
+
+   # At the end of the run: post the question where the person is.
+   post_comment(rx.rating_question())
+
+   # When the person replies:
+   rating = rx.send_reply(reply_text, session_id="pr-42", messages=messages)
+   if rating is None:
+       ...  # The reply answers no eval: handle the reply as usual.
+   ```
+
+   **TypeScript:**
+
+   ```typescript
+   import { RateXp } from "ratexp";
+
+   const rx = new RateXp({ agent: "acme-review-bot" });
+
+   // At the end of the run: post the question where the person is.
+   await postComment(await rx.ratingQuestion());
+
+   // When the person replies:
+   const rating = await rx.sendReply(replyText, { sessionId: "pr-42", messages });
+   if (rating === null) {
+     // The reply answers no eval: handle the reply as usual.
+   }
+   ```
+
+- **The code of the agent:** `post_comment`, `reply_text` and `messages` stand for the code
+  that the agent already has.
+- **The reply:** RateXp stores one rating for each eval that the person answered. RateXp
+  stores the messages only when the person says so.
+<!-- shared:end sdk-quick-start -->
+
+- **Where the ratings go:** The SDK sends the ratings to the hosted RateXp core, for a trial.
+  For real use, deploy your own core and set `RATEXP_URL`. See
+  [Where the ratings go](./docs/sdk.md#where-the-ratings-go-hosted-core-or-your-own-core).
+- **More:** See [SDK](./docs/sdk.md).
 
 <!-- shared:end quick-start -->
 
@@ -305,6 +392,12 @@ sequenceDiagram
    [The RateXp app](#the-ratexp-app-read-and-export-the-feedback).
 13. <a id="feature-phone-view"></a>**Phone view:** The RateXp app has a dynamic UI that fits
    the screen when you view the results.
+14. <a id="feature-sdk"></a>**SDK: qualify your agent with human evals:** Install the RateXp
+   SDK in your own agent (for example, a chatbot, a pull request review agent, an agent that
+   summarizes Jira tickets, etc.) with `pip install ratexp` or `npm install ratexp`. At the
+   end of a run, the agent asks its users the human evals where the run happened. They
+   answer in their own words, and you see what your agent does well and what to improve. See
+   [SDK](./docs/sdk.md).
 
 <!-- shared:start destinations -->
 ## Destinations: where core writes the feedback

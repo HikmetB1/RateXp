@@ -1,0 +1,16 @@
+{
+  // Builds the npm package: dist/ratexp.js (an ES module) and dist/ratexp.d.ts from ratexp.ts.
+  // The curl download serves ratexp.ts itself; the tests run it with node's type stripping.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "strict": true,
+    "declaration": true,
+    "rootDir": ".",
+    "outDir": "dist"
+  },
+  "files": ["ratexp.ts"]
+}

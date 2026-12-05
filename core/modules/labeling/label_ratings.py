@@ -8,25 +8,16 @@ tell; a group that splits its values into ``when_good`` and ``when_bad`` offers 
 rating only the first and a bad rating only the second. Fail-open, unlike redaction: a
 label only groups ratings, so a missing endpoint, a slow or failing model, a failed mask
 or an off-list answer leaves the labels empty and the record is stored without them. The
-model is reached with core's Managed Identity (or a developer's az login) - no key.
+call itself is in modules/ai_model_call/call_ai_model.py.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import urllib.request
 
-from load_config import (
-    LABEL_GROUPS,
-    LABELING_API_VERSION,
-    LABELING_DEPLOYMENT,
-    LABELING_ENABLED,
-    LABELING_ENDPOINT,
-    LABELING_MAX_INPUT_CHARS,
-    LABELING_TIMEOUT_SECONDS,
-    NO_LABEL,
-)
+from load_config import LABEL_GROUPS, LABELING_ENABLED, MODEL_MAX_INPUT_CHARS, NO_LABEL
+from modules.ai_model_call.call_ai_model import call_ai_model, is_ai_model_on
 from modules.redaction.redact_trajectory import redact_text
 
 logger = logging.getLogger(__name__)
@@ -43,9 +34,6 @@ _SCORE_WORDS = {1: "good", 2: "bad"}
 _COMMENT_CHARS = 4000
 _MESSAGE_CHARS = 2000
 _ARGUMENT_CHARS = 500
-
-# Built on first use, so core imports without azure-identity while labeling is off.
-_token_provider = None
 
 
 def digest_trajectory(atif: dict, max_chars: int) -> str:
@@ -81,18 +69,6 @@ def describe_groups(score: int | None) -> str:
     return "\n".join(lines)
 
 
-def _bearer_token() -> str:
-    global _token_provider
-    if _token_provider is None:
-        from azure.identity import DefaultAzureCredential, get_bearer_token_provider
-
-        # The provider caches the token and refreshes it before it expires.
-        _token_provider = get_bearer_token_provider(
-            DefaultAzureCredential(), "https://cognitiveservices.azure.com/.default"
-        )
-    return _token_provider()
-
-
 def _ask_model(score: int | None, prompt: str) -> dict:
     """The model's answer as a dict, one key per group. Raises on any failure."""
     allowed = {name: group.values_for(score) for name, group in LABEL_GROUPS.items()}
@@ -105,27 +81,8 @@ def _ask_model(score: int | None, prompt: str) -> dict:
             for name, values in allowed.items()
         },
     }
-    body = {
-        "messages": [
-            {"role": "system", "content": f"{_INSTRUCTIONS}\n{describe_groups(score)}"},
-            {"role": "user", "content": prompt},
-        ],
-        # Picking a few words needs no long thinking; minimal keeps it fast and cheap.
-        "reasoning_effort": "minimal",
-        "response_format": {
-            "type": "json_schema",
-            "json_schema": {"name": "labels", "strict": True, "schema": schema},
-        },
-    }
-    request = urllib.request.Request(
-        f"{LABELING_ENDPOINT.rstrip('/')}/openai/deployments/{LABELING_DEPLOYMENT}"
-        f"/chat/completions?api-version={LABELING_API_VERSION}",
-        data=json.dumps(body).encode(),
-        headers={"Authorization": f"Bearer {_bearer_token()}", "Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(request, timeout=LABELING_TIMEOUT_SECONDS) as response:
-        completion = json.loads(response.read())
-    answer = json.loads(completion["choices"][0]["message"]["content"])
+    instructions = f"{_INSTRUCTIONS}\n{describe_groups(score)}"
+    answer = call_ai_model(instructions, prompt, "labels", schema)
     # The schema already holds the model to the lists; this catches it if it didn't.
     if any(answer.get(name) not in [*values, NO_LABEL] for name, values in allowed.items()):
         raise ValueError(f"answer is off the lists: {answer}")
@@ -142,13 +99,13 @@ def label_rating(
 ) -> dict[str, str]:
     """The value of each group the model could tell, as {group: value}; {} when labeling
     is off, has neither a comment nor a conversation to read, or fails. Costs one model
-    call, plus masking the comment, of up to LABELING_TIMEOUT_SECONDS.
+    call, plus masking the comment, of up to model.timeout_seconds.
 
     `atif` is the already-masked conversation, when the user shared it.
     """
     comment = (comment or "").strip()
-    digest = digest_trajectory(atif, LABELING_MAX_INPUT_CHARS) if atif else ""
-    if not (LABELING_ENABLED and LABELING_ENDPOINT) or not (comment or digest):
+    digest = digest_trajectory(atif, MODEL_MAX_INPUT_CHARS) if atif else ""
+    if not (LABELING_ENABLED and is_ai_model_on()) or not (comment or digest):
         return {}
     try:
         lines = [

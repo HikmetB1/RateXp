@@ -16,18 +16,22 @@ See [Quick start](../README.md#quick-start-install-ratexp) in the README.
 
 ```text
 core/
-├── api/                 routes, record schemas, rate limits, the ATIF trajectory builder and the local hourly delete
+├── sdk/                   the RateXp SDK for your own agent: one file per language over a shared base, the pip and npm packages
+├── api/                   routes, record schemas, rate limits, the ATIF trajectory builder and the local hourly delete
 ├── modules/
-│   ├── dashboard/       the dashboards: a shared base, one file for each destination, the publish command
-│   ├── labeling/        gives each rating and each stored conversation a value for each label group
-│   ├── redaction/       masks PII before storage: the presidio adapter or the azure adapter
-│   └── write/           the destinations, the fan-out and the SQL migrations
-├── tests/               the tests of core: mocked, with no network and no database
-├── evals/               the surveys that users answer: one file for each eval, over a shared base (see Config)
-├── config.yaml          the settings below; load_config.py reads config.yaml
-├── retention_function/  the hourly timer of the retention Function, its host.json and its dependencies
-├── Dockerfile           builds in the docs site and all optional adapters (config.yaml selects the adapters that run)
-└── Dockerfile.retention builds the image of the retention Function: the Azure Functions base, the code of core, the timer
+│   ├── ai_model_call/     sends a question to the AI model and gets the answer back; labeling and rating_extraction both use it
+│   ├── atif_conversion/   converts your agent's messages (OpenAI or Anthropic format) into RateXp's conversation format (ATIF): one file per format
+│   ├── dashboard/         the dashboards: a shared base, one file for each destination, the publish command
+│   ├── labeling/          gives each rating and each stored conversation a value for each label group
+│   ├── rating_extraction/ takes the ratings out of the person's answer in their own words: good, bad or no answer for each eval, and yes or no to storing the messages; also writes the question to ask
+│   ├── redaction/         masks PII before storage: the presidio adapter or the azure adapter
+│   └── write/             the destinations, the fan-out and the SQL migrations
+├── tests/                 the tests of core: mocked, with no network and no database
+├── evals/                 the surveys that users answer: one file for each eval, over a shared base (see Config)
+├── config.yaml            the settings below; load_config.py reads config.yaml
+├── retention_function/    the hourly timer of the retention Function, its host.json and its dependencies
+├── Dockerfile             builds in the docs site and all optional adapters (config.yaml selects the adapters that run)
+└── Dockerfile.retention   builds the image of the retention Function: the Azure Functions base, the code of core, the timer
 ```
 
 - **Plugins:** The hook scripts are in the plugins, in `plugins/claude-code/` and
@@ -45,7 +49,7 @@ docker compose up --build -d
 ```
 
 - **Live reload:** Compose mounts the `core/` folder. core reloads when you save a file, and
-  core reads the hook scripts again for each request.
+  core reads the SDK files again for each request.
 - **Docs site:** core also serves the docs site at `/guide/`. For the copy of the docs site
   that core serves, see [docs-server](../docs-server/README.md#run-locally-start-docs-server-on-your-machine).
 
@@ -61,9 +65,9 @@ uv sync --extra redaction-presidio --extra dynatrace-otlp
 DATABASE_URL=postgresql://ratexp:ratexp@localhost:5432/ratexp uv run uvicorn api.serve_http:app --reload
 ```
 
-To label ratings and conversations, also add `--extra labeling` and set `AZURE_OPENAI_ENDPOINT`. core
-connects to the model with your `az login`. Your account needs the "Cognitive Services OpenAI
-User" role on the Azure OpenAI account.
+To label ratings and conversations, and to read SDK replies, also add `--extra labeling` and
+set `AZURE_OPENAI_ENDPOINT`. core connects to the AI model with your `az login`. Your account
+needs the "Cognitive Services OpenAI User" role on the Azure OpenAI account.
 
 The web app of core never deletes old ratings. To delete old ratings on your machine, start
 the opt-in `retention` profile:
@@ -103,7 +107,8 @@ startup with an error.
     The plugins send the name with each rating.
   - **`question`:** The question of the eval. The plugin replaces `{subject}` with "this Claude
     Code session" in the Claude Code picker, and with "it" in the rating panel and the Cursor
-    CLI survey, where one question is for the session and for the skill.
+    CLI survey, where one question is for the session and for the skill. In the SDK rating
+    question, core replaces `{subject}` with `sdk.question.subject`.
   - **`label` and `description`:** The label (with no commas) and the description of the `good`
     answer and of the `bad` answer.
   - **Base file:** core puts each eval file over [`evals/base.yaml`](./evals/base.yaml). The
@@ -119,12 +124,24 @@ startup with an error.
   `presidio` (in-process, free) or `azure` (AI Language, billed for each 1,000 records). The
   image contains both adapters. To change the adapter, change one value and restart core. You
   do not have to build the image again.
+- `model`: The AI model that labeling and the SDK replies share.
+  - **`endpoint_env`:** The env var that holds the address of the Azure OpenAI account. When
+    the env var is not set, core labels nothing and reads no SDK reply.
+  - **`deployment` and `api_version`:** The Azure OpenAI deployment, and the API version that
+    core calls the deployment with. On Azure, `deployment` must be the same as
+    `labeling_model` in `infra/` (see [Custom deploy](../docs/custom-deploy.md)).
+  - **`timeout_seconds`:** How long core waits for one answer of the model.
+  - **`max_input_chars`:** The longest text that core sends to the model.
+  - **Prompts:** The prompt that reads the SDK replies is `sdk.reply_prompt`. The prompt of
+    labeling is in the code: you shape what labeling reads with the label groups.
 - `labeling`: core gives each rating, and again each stored conversation, one value from each
   label group in `groups`. The shipped groups are `business_case`, `language`, `task_type`
   and `feedback_theme`.
-  - **Model:** The Azure OpenAI `deployment` selects the values. For a rating, the model reads
-    the score, the skill, the eval and the comment. For a stored conversation, the model also
-    reads a digest of the masked conversation. core cuts the digest to `max_input_chars`.
+  - **`enabled`:** Switches labeling on or off. The SDK replies have their own switch.
+  - **Model:** The AI model of `model` selects the values. For a rating, the model reads the
+    score, the skill, the eval and the comment. For a stored conversation, the model also
+    reads a digest of the masked conversation. core cuts the digest to
+    `model.max_input_chars`.
   - **Comment:** core masks the personal data in the comment before the model reads the
     comment. core stores the comment as the user typed the comment.
   - **Labels that win:** In the dashboards and in the `feedback_with_labels` view, the labels
@@ -156,7 +173,34 @@ startup with an error.
     Dynatrace and Phoenix keep the older words in older records.
   - **Empty labels:** Labeling never stops a save. The labels stay empty in these cases:
     labeling is off, the endpoint is not set, the masks or the model fail, the model takes
-    longer than `timeout_seconds`, or the conversation is an oversized stub.
+    longer than `model.timeout_seconds`, or the conversation is an oversized stub.
+- `sdk`: The replies to the rating question that an agent asks with the RateXp SDK. See
+  [SDK](../docs/sdk.md#the-reply-any-of-the-evals-in-the-persons-own-words).
+  - **`enabled`:** Switches the SDK replies on or off. When `enabled` is false, or the
+    endpoint of `model` is not set, `POST /reply` answers 503. When the model fails,
+    `POST /reply` answers 502.
+  - **`question`:** The words of the question at `/rating-question`. The question is the first
+    line, one line for each eval (the question of the eval and its two labels), then the last
+    line. Each value is one line of 1-300 characters. core does not start when a value
+    breaks the rule.
+  - **`one_eval` and `many_evals`:** The first line when the question asks one eval, and when
+    the question asks more than one.
+  - **`last_line`:** Tells the person how to allow core to store the messages, and asks for a
+    comment. Keep a clear way to say yes, for example "Say store". Without one, the model finds
+    no consent, and core stores no messages.
+  - **`subject`:** The words that replace `{subject}` in the question of each eval, for
+    example "this run".
+  - **`reply_prompt`:** The prompt of the AI model that reads each reply. core adds one line
+    for each eval on offer at the end of the prompt: the name, the question, and the meaning
+    of each label.
+    - **Words to keep:** `answers`, `is_rating`, `store` and `"not answered"`. core reads the
+      answer of the model back with these words, and does not start when one is missing. The
+      prompt is at most 4,000 characters.
+    - **Consent:** The rule for `store` in the prompt decides when core keeps the messages.
+      core counts `store` only when the model answers exactly `true`.
+  - **Other languages:** The model reads replies in any language. To ask in another language,
+    change the four values of `question`, and the questions and labels of the evals.
+    `reply_prompt` can stay in English.
 - `retention`: How many of the newest ratings a destination keeps.
   - **`keep_newest`:** The number of the newest ratings that each destination keeps when the
     `retention` switch of the destination is on.
@@ -186,10 +230,14 @@ startup with an error.
 
 - `DATABASE_URL` / `RATEXP_DB_AUTH`: The PostgreSQL database that `app_be_psql` writes to, and
   how core authenticates: `password` on your machine, `entra` (Managed Identity) on Azure.
+- `RATEXP_PUBLIC_URL`: The address that core writes into the SDK files that core serves for
+  download. With the address, a downloaded SDK file sends the ratings back to the correct
+  core.
 - `RATEXP_REDACTION_PROVIDER`: Overrides `redaction.provider` for one deployment.
-- `AZURE_OPENAI_ENDPOINT`: The Azure OpenAI account that `labeling` calls. `config.yaml` names
-  `AZURE_OPENAI_ENDPOINT`. If `AZURE_OPENAI_ENDPOINT` is not set, core does not label ratings and conversations. Do not set
-  `AZURE_OPENAI_ENDPOINT` under compose, because the container has no Azure identity to call the account.
+- `AZURE_OPENAI_ENDPOINT`: The Azure OpenAI account of the AI model (`model` in `config.yaml`).
+  If `AZURE_OPENAI_ENDPOINT` is not set, core does not label ratings and conversations, and
+  does not read SDK replies. Do not set `AZURE_OPENAI_ENDPOINT` under compose, because the
+  container has no Azure identity to call the account.
 - `DT_TENANT_URL` / `DT_ACCESS_TOKEN`, `CUSTOM_PSQL_DSN`, `CUSTOM_DT_TENANT_URL` /
   `CUSTOM_DT_TOKEN`, `BLUEBOX_OTLP_ENDPOINT` / `BLUEBOX_OTLP_TOKEN`,
   `PHOENIX_COLLECTOR_ENDPOINT` / `PHOENIX_API_KEY` / `PHOENIX_PROJECT_NAME`: One group for each
@@ -216,6 +264,12 @@ uv sync --extra test --extra dynatrace-otlp && uv run pytest
 - **Rating panel tests:** `test_rating_panel.py` runs `rating-panel.test.tsx` with
   `claude plugin test`, the mod test kit of Claude Code. Without the `claude` CLI, pytest skips
   the rating panel tests and shows no error.
+- **SDK:** pytest also runs the shared cases of the Python SDK (`sdk/python/test_ratexp.py`).
+  The TypeScript SDK runs the same cases with Node.js 22 or later:
+
+  ```bash
+  node --experimental-strip-types --test sdk/typescript/ratexp.test.ts
+  ```
 - **Dynatrace tests:** Without `dynatrace-otlp`, pytest skips the Dynatrace writer tests and
   shows no error.
 
@@ -228,3 +282,29 @@ uv sync --extra test --extra dynatrace-otlp && uv run pytest
   [Deploy to Azure](../docs/custom-deploy.md#deploy-to-azure-from-zero-to-live).
 - **Dynatrace dashboard:** You publish the Dynatrace dashboard manually. The docstring of
   `publish_to_dynatrace.py` in [`modules/dashboard/`](./modules/dashboard/) tells how.
+
+## SDK release: publish to PyPI and npm
+
+The RateXp SDK in [`sdk/`](./sdk/) is the package `ratexp` on PyPI and on npm. A tag
+`sdk-v<version>` publishes both: [`publish-sdk.yml`](../.github/workflows/publish-sdk.yml)
+checks that the tag matches both versions, runs the shared cases, and publishes with trusted
+publishing. No token is stored in GitHub.
+
+1. **One version:** Set the same version in `sdk/python/ratexp.py` (`__version__`) and in
+   `sdk/typescript/package.json` (`version`). A test fails when the two are not the same.
+   - **Code example:** The README of each package carries the code example of the "Agent
+     developers" quick start in the root `README.md`. Change the example there only.
+     [`sdk/base/copy_readme_example.py`](./sdk/base/copy_readme_example.py) copies it into
+     the package READMEs: npm's `prepack` and the release run the script, and CI fails when a
+     copy is stale.
+2. **One-time setup, PyPI:** Make an account on [pypi.org](https://pypi.org). Under Your
+   projects, Publishing, add a pending publisher: project `ratexp`, owner `HikmetB1`,
+   repository `RateXp`, workflow `publish-sdk.yml`, environment `pypi`.
+3. **One-time setup, npm:** Make an account on [npmjs.com](https://www.npmjs.com). Publish
+   the first version from your machine: in `sdk/typescript`, run `npm login`, then
+   `npm publish --access public`. Then, in the settings of the package `ratexp`, add a
+   trusted publisher: GitHub Actions, owner `HikmetB1`, repository `RateXp`, workflow
+   `publish-sdk.yml`, environment `npm`.
+4. **Release:** Push the tag, for example `git tag sdk-v0.1.0` and
+   `git push origin sdk-v0.1.0`. A version that a registry already has is skipped, so the
+   first version from step 3 goes to PyPI only, and each later version goes to both.

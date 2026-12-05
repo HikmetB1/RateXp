@@ -7,7 +7,8 @@
 #
 # question: Did {subject} ...?   # one line, at most 300 characters; any {subject} becomes
 #                                # "this Claude Code session" in the Claude Code picker, and
-#                                # "it" where one question serves the session and the skill
+#                                # "it" where one question serves the session and the skill,
+#                                # and config.yaml sdk.question.subject in the SDK's question
 good:
   label: "True"                  # one line, at most 40 characters, no comma or quote -
                                  # quoted, since YAML reads a bare True as a boolean

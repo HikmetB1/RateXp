@@ -1,5 +1,6 @@
-"""The evals in evals/ and the label lists in config.yaml: what an admin may write
-there, what stops core at startup, and the root README's table that lists the evals.
+"""The evals in evals/, and the label lists, the AI model and the SDK question in
+config.yaml: what an admin may write there, what stops core at startup, and the root
+README's table that lists the evals.
 
 Each eval is one file, named for the word users type after /ratexp and laid over the
 folder's base.yaml. A broken one has to fail when core starts, because a hook baked
@@ -256,44 +257,86 @@ def test_broken_groups_stop_core_at_startup(groups, complaint):
         load_label_groups(groups)
 
 
-@pytest.mark.parametrize(
-    "key",
-    [
-        "enabled",
-        "endpoint_env",
-        "deployment",
-        "api_version",
-        "timeout_seconds",
-        "max_input_chars",
-        "groups",
-    ],
-)
-def test_every_labeling_key_is_required(tmp_path, key):
-    # The config is read once at import, so a copy of core with the key deleted is imported
-    # in a fresh interpreter.
+def _import_core_with(tmp_path, change) -> subprocess.CompletedProcess:
+    """Import a copy of core whose config.yaml `change` edited, in a fresh interpreter: the
+    config is read once at import."""
     core = Path(__file__).resolve().parents[1]
     shutil.copy(core / "load_config.py", tmp_path)
     shutil.copytree(core / "evals", tmp_path / "evals")
     config = yaml.safe_load((core / "config.yaml").read_text(encoding="utf-8"))
-    del config["labeling"][key]
+    change(config)
     (tmp_path / "config.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
-    result = subprocess.run(
+    return subprocess.run(
         [sys.executable, "-c", "import load_config"], cwd=tmp_path, capture_output=True, text=True
     )
+
+
+@pytest.mark.parametrize(
+    "section, key",
+    [
+        ("model", "endpoint_env"),
+        ("model", "deployment"),
+        ("model", "api_version"),
+        ("model", "timeout_seconds"),
+        ("model", "max_input_chars"),
+        ("labeling", "enabled"),
+        ("labeling", "groups"),
+        ("sdk", "enabled"),
+        ("sdk", "question"),
+        ("sdk.question", "one_eval"),
+        ("sdk.question", "many_evals"),
+        ("sdk.question", "last_line"),
+        ("sdk.question", "subject"),
+        ("sdk", "reply_prompt"),
+    ],
+)
+def test_every_model_labeling_and_sdk_key_is_required(tmp_path, section, key):
+    def delete(config):
+        parent = config
+        for part in section.split("."):
+            parent = parent[part]
+        del parent[key]
+
+    result = _import_core_with(tmp_path, delete)
     assert result.returncode != 0
-    assert f"missing required key: labeling.{key!r}" in result.stderr
+    assert f"missing required key: {section}.{key!r}" in result.stderr
+
+
+@pytest.mark.parametrize("line", ["", "  ", "two\nlines", "x" * 301, True])
+def test_an_sdk_question_line_that_is_not_one_line_of_text_stops_core(tmp_path, line):
+    def reword(config):
+        config["sdk"]["question"]["last_line"] = line
+
+    result = _import_core_with(tmp_path, reword)
+    assert result.returncode != 0
+    assert "sdk.question.last_line must be" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "prompt, complaint",
+    [
+        ("", "must be text"),
+        (["a list"], "must be text"),
+        ("x" * 4001, "must be at most 4000 characters"),
+        ('Fill answers with each label or "not answered", and is_rating.', "must name store"),
+        ("Read the reply: answers, is_rating, store.", 'must name "not answered"'),
+    ],
+    ids=["empty", "not text", "too long", "no store", "no not answered"],
+)
+def test_a_reply_prompt_core_could_not_read_the_answer_of_stops_core(tmp_path, prompt, complaint):
+    def rewrite(config):
+        config["sdk"]["reply_prompt"] = prompt
+
+    result = _import_core_with(tmp_path, rewrite)
+    assert result.returncode != 0
+    assert f"sdk.reply_prompt {complaint}" in result.stderr
 
 
 @pytest.mark.parametrize("name", ["app_be_psql", "custom_psql", "phoenix"])
 def test_every_destination_that_can_delete_needs_its_own_retention_switch(tmp_path, name):
-    core = Path(__file__).resolve().parents[1]
-    shutil.copy(core / "load_config.py", tmp_path)
-    shutil.copytree(core / "evals", tmp_path / "evals")
-    config = yaml.safe_load((core / "config.yaml").read_text(encoding="utf-8"))
-    del config["write_adapters"][name]["retention"]
-    (tmp_path / "config.yaml").write_text(yaml.safe_dump(config), encoding="utf-8")
-    result = subprocess.run(
-        [sys.executable, "-c", "import load_config"], cwd=tmp_path, capture_output=True, text=True
-    )
+    def delete(config):
+        del config["write_adapters"][name]["retention"]
+
+    result = _import_core_with(tmp_path, delete)
     assert result.returncode != 0
     assert f"missing required key: write_adapters.{name}.'retention'" in result.stderr

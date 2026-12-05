@@ -1,0 +1,146 @@
+{
+  "about": "The shared test cases of the RateXp SDK; see sdk_contract.md. Each case makes one call on RateXp(agent) against a fake core that answers with core_answers in order. Request bodies are compared without request_id: the runner checks that each POST carries one, that each rating (a /reply or a /feedback) has a new one, and that a /transcript carries the request_id of its rating (the one core's /reply answer gives for its eval, or the one of the /feedback for its eval).",
+  "agent": "acme-review-bot",
+  "cases": [
+    {
+      "name": "evals returns the evals of core",
+      "call": "evals",
+      "args": {},
+      "core_answers": [
+        {"status": 200, "body": {"default_eval": "human-satisfaction", "evals": [{"name": "human-satisfaction", "question": "Overall, are you satisfied and did it meet your expectations?", "good_label": "True", "good_description": "I'm satisfied; it met my expectations.", "bad_label": "False", "bad_description": "I'm not satisfied; it fell short of my expectations."}]}}
+      ],
+      "expected_requests": [
+        {"method": "GET", "path": "/evals"}
+      ],
+      "expected_result": {"default_eval": "human-satisfaction", "evals": [{"name": "human-satisfaction", "question": "Overall, are you satisfied and did it meet your expectations?", "good_label": "True", "good_description": "I'm satisfied; it met my expectations.", "bad_label": "False", "bad_description": "I'm not satisfied; it fell short of my expectations."}]}
+    },
+    {
+      "name": "rating_question asks core for the named evals",
+      "call": "rating_question",
+      "args": {"evals": ["human-satisfaction", "human-task-success"]},
+      "core_answers": [
+        {"status": 200, "body": {"evals": ["human-satisfaction", "human-task-success"], "text": "How did this go? Answer any of these:\n- Overall, are you satisfied and did it meet your expectations? True / False\n- Did the agent actually solve what I wanted? True / False\nSay store if I may share what I saw and did, and add any comment."}}
+      ],
+      "expected_requests": [
+        {"method": "GET", "path": "/rating-question?evals=human-satisfaction&evals=human-task-success"}
+      ],
+      "expected_result": "How did this go? Answer any of these:\n- Overall, are you satisfied and did it meet your expectations? True / False\n- Did the agent actually solve what I wanted? True / False\nSay store if I may share what I saw and did, and add any comment."
+    },
+    {
+      "name": "rating_question without evals asks for every eval of core",
+      "call": "rating_question",
+      "args": {},
+      "core_answers": [
+        {"status": 200, "body": {"evals": ["human-satisfaction"], "text": "How did this go?"}}
+      ],
+      "expected_requests": [
+        {"method": "GET", "path": "/rating-question"}
+      ],
+      "expected_result": "How did this go?"
+    },
+    {
+      "name": "send_reply returns nothing and sends no messages when the reply answers no eval",
+      "call": "send_reply",
+      "args": {"reply": "what about the tests?", "session_id": "pr-42", "messages": [{"role": "user", "content": "Review PR #42"}]},
+      "core_answers": [
+        {"status": 200, "body": {"rating": null}}
+      ],
+      "expected_requests": [
+        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "reply": "what about the tests?"}}
+      ],
+      "expected_result": null
+    },
+    {
+      "name": "send_reply sends no messages when the reply does not say store",
+      "call": "send_reply",
+      "args": {"reply": "not satisfied, it missed the SQL injection", "session_id": "pr-42", "messages": [{"role": "user", "content": "Review PR #42"}]},
+      "core_answers": [
+        {"status": 201, "body": {"rating": {"answers": {"human-satisfaction": false}, "store": false, "comment": "not satisfied, it missed the SQL injection"}, "request_ids": {"human-satisfaction": "r1:human-satisfaction"}}}
+      ],
+      "expected_requests": [
+        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "reply": "not satisfied, it missed the SQL injection"}}
+      ],
+      "expected_result": {"answers": {"human-satisfaction": false}, "store": false, "comment": "not satisfied, it missed the SQL injection"}
+    },
+    {
+      "name": "send_reply sends the messages with each rating when the reply says store",
+      "call": "send_reply",
+      "args": {"reply": "satisfied yes, solved no, store, it missed the null check", "session_id": "pr-42", "skill_name": "security-review", "messages": [{"role": "user", "content": "Review PR #42"}, {"role": "assistant", "content": "3 issues found"}]},
+      "core_answers": [
+        {"status": 201, "body": {"rating": {"answers": {"human-satisfaction": true, "human-task-success": false}, "store": true, "comment": "satisfied yes, solved no, store, it missed the null check"}, "request_ids": {"human-satisfaction": "r1:human-satisfaction", "human-task-success": "r1:human-task-success"}}},
+        {"status": 201, "body": {"status": "stored"}},
+        {"status": 201, "body": {"status": "stored"}}
+      ],
+      "expected_requests": [
+        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "skill_name": "security-review", "reply": "satisfied yes, solved no, store, it missed the null check"}},
+        {"method": "POST", "path": "/transcript", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "skill_name": "security-review", "eval_name": "human-satisfaction", "score": 1, "comment": "satisfied yes, solved no, store, it missed the null check", "messages": [{"role": "user", "content": "Review PR #42"}, {"role": "assistant", "content": "3 issues found"}]}},
+        {"method": "POST", "path": "/transcript", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "skill_name": "security-review", "eval_name": "human-task-success", "score": 2, "comment": "satisfied yes, solved no, store, it missed the null check", "messages": [{"role": "user", "content": "Review PR #42"}, {"role": "assistant", "content": "3 issues found"}]}}
+      ],
+      "expected_result": {"answers": {"human-satisfaction": true, "human-task-success": false}, "store": true, "comment": "satisfied yes, solved no, store, it missed the null check"}
+    },
+    {
+      "name": "send_reply passes the evals on to core",
+      "call": "send_reply",
+      "args": {"reply": "yes", "session_id": "chat-7", "evals": ["human-time-saved"]},
+      "core_answers": [
+        {"status": 201, "body": {"rating": {"answers": {"human-time-saved": true}, "store": false, "comment": "yes"}, "request_ids": {"human-time-saved": "r1:human-time-saved"}}}
+      ],
+      "expected_requests": [
+        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "chat-7", "evals": ["human-time-saved"], "reply": "yes"}}
+      ],
+      "expected_result": {"answers": {"human-time-saved": true}, "store": false, "comment": "yes"}
+    },
+    {
+      "name": "send_reply with store but no messages sends no transcript",
+      "call": "send_reply",
+      "args": {"reply": "True store", "session_id": "chat-7"},
+      "core_answers": [
+        {"status": 201, "body": {"rating": {"answers": {"human-satisfaction": true}, "store": true, "comment": "True store"}, "request_ids": {"human-satisfaction": "r1:human-satisfaction"}}}
+      ],
+      "expected_requests": [
+        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "chat-7", "reply": "True store"}}
+      ],
+      "expected_result": {"answers": {"human-satisfaction": true}, "store": true, "comment": "True store"}
+    },
+    {
+      "name": "send_rating stores one rating per eval and sends no messages without store",
+      "call": "send_rating",
+      "args": {"answers": {"human-satisfaction": true, "human-task-success": false}, "session_id": "chat-7", "comment": "quick but wrong", "messages": [{"role": "user", "content": "hi"}]},
+      "core_answers": [
+        {"status": 201, "body": {"status": "stored"}},
+        {"status": 201, "body": {"status": "stored"}}
+      ],
+      "expected_requests": [
+        {"method": "POST", "path": "/feedback", "body": {"agent": "acme-review-bot", "session_id": "chat-7", "eval_name": "human-satisfaction", "score": 1, "comment": "quick but wrong"}},
+        {"method": "POST", "path": "/feedback", "body": {"agent": "acme-review-bot", "session_id": "chat-7", "eval_name": "human-task-success", "score": 2, "comment": "quick but wrong"}}
+      ],
+      "expected_result": null
+    },
+    {
+      "name": "send_rating sends the messages after the rating when store is true",
+      "call": "send_rating",
+      "args": {"answers": {"human-requirement-adherence": false}, "session_id": "TICKET-12", "store": true, "messages": [{"role": "user", "content": "Summarize TICKET-12"}]},
+      "core_answers": [
+        {"status": 201, "body": {"status": "stored"}},
+        {"status": 201, "body": {"status": "stored"}}
+      ],
+      "expected_requests": [
+        {"method": "POST", "path": "/feedback", "body": {"agent": "acme-review-bot", "session_id": "TICKET-12", "eval_name": "human-requirement-adherence", "score": 2, "comment": null}},
+        {"method": "POST", "path": "/transcript", "body": {"agent": "acme-review-bot", "session_id": "TICKET-12", "eval_name": "human-requirement-adherence", "score": 2, "comment": null, "messages": [{"role": "user", "content": "Summarize TICKET-12"}]}}
+      ],
+      "expected_result": null
+    },
+    {
+      "name": "an answer from core that is not 2xx raises a RateXpError with the status",
+      "call": "send_reply",
+      "args": {"reply": "True store", "session_id": "pr-42", "messages": [{"role": "user", "content": "Review PR #42"}]},
+      "core_answers": [
+        {"status": 503, "body": {"detail": "this core cannot turn replies into ratings: sdk.enabled is off, or the AI model is not set up"}}
+      ],
+      "expected_requests": [
+        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "reply": "True store"}}
+      ],
+      "expected_error": {"status": 503}
+    }
+  ]
+}

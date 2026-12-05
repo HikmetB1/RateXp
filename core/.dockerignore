@@ -7,4 +7,6 @@
 **/.pytest_cache
 **/.ruff_cache
 **/.venv
+**/node_modules
+**/dist
 tests

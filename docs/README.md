@@ -6,6 +6,8 @@ RateXp Dynatrace app, the seeder and the docs site):
 
 - **[Human evals](./human-evals.md):** The evals that RateXp asks, and how to add your own
   eval.
+- **[SDK](./sdk.md):** How your own agent asks for a rating in the place where the run
+  happened, with the RateXp SDK for Python or TypeScript.
 - **[Read the feedback](./read-the-feedback.md):** Where to view the human evals, and how to
   filter, query and download the human evals.
 - **[Config and env](./config-and-env.md):** Where each component keeps its settings and its

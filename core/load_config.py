@@ -164,17 +164,18 @@ if not isinstance(_REDACTION_LANGUAGES, list) or not _REDACTION_LANGUAGES:
 REDACTION_LANGUAGES: list[str] = [str(x) for x in _REDACTION_LANGUAGES]
 REDACTION_LANGUAGE: str = REDACTION_LANGUAGES[0]
 
+# The AI model that labeling and SDK replies share (see modules/ai_model_call/).
+_MODEL: dict = _require("model")
+# Set per deployment, so read from the env var this names rather than the file.
+MODEL_ENDPOINT: str = os.environ.get(str(_require_in(_MODEL, "model", "endpoint_env")), "").strip()
+MODEL_DEPLOYMENT: str = str(_require_in(_MODEL, "model", "deployment"))
+MODEL_API_VERSION: str = str(_require_in(_MODEL, "model", "api_version"))
+MODEL_TIMEOUT_SECONDS: float = float(_require_in(_MODEL, "model", "timeout_seconds"))
+MODEL_MAX_INPUT_CHARS: int = int(_require_in(_MODEL, "model", "max_input_chars"))
+
 # Trajectory labeling (see modules/labeling/).
 _LABELING: dict = _require("labeling")
 LABELING_ENABLED: bool = bool(_require_in(_LABELING, "labeling", "enabled"))
-# Set per deployment, so read from the env var this names rather than the file.
-LABELING_ENDPOINT: str = os.environ.get(
-    str(_require_in(_LABELING, "labeling", "endpoint_env")), ""
-).strip()
-LABELING_DEPLOYMENT: str = str(_require_in(_LABELING, "labeling", "deployment"))
-LABELING_API_VERSION: str = str(_require_in(_LABELING, "labeling", "api_version"))
-LABELING_TIMEOUT_SECONDS: float = float(_require_in(_LABELING, "labeling", "timeout_seconds"))
-LABELING_MAX_INPUT_CHARS: int = int(_require_in(_LABELING, "labeling", "max_input_chars"))
 
 # More groups or values make the small model less accurate, each call dearer and the
 # dashboards' filter row longer.
@@ -284,6 +285,55 @@ def load_label_groups(groups) -> dict[str, LabelGroup]:
 LABEL_GROUPS: dict[str, LabelGroup] = load_label_groups(
     _require_in(_LABELING, "labeling", "groups")
 )
+
+
+class SdkQuestion(NamedTuple):
+    """config.yaml sdk.question: the lines core writes around the evals at /rating-question,
+    and the words that replace {subject} in each eval's question."""
+
+    one_eval: str
+    many_evals: str
+    last_line: str
+    subject: str
+
+
+# What the model answers for an eval that a reply to the SDK's question leaves out.
+NOT_ANSWERED = "not answered"
+# The words sdk.reply_prompt must name: the keys of the model's answer, and NOT_ANSWERED;
+# modules/rating_extraction/extract_ratings.py reads the answer back with them.
+_REPLY_PROMPT_WORDS = ("answers", "is_rating", "store", f'"{NOT_ANSWERED}"')
+_REPLY_PROMPT_MAX_CHARS = 4000
+
+# Replies to the RateXp SDK's rating question (see modules/rating_extraction/).
+_SDK: dict = _require("sdk")
+SDK_ENABLED: bool = bool(_require_in(_SDK, "sdk", "enabled"))
+_SDK_QUESTION = _require_in(_SDK, "sdk", "question")
+SDK_QUESTION = SdkQuestion(
+    *(
+        _eval_text(
+            "config.yaml",
+            f"sdk.question.{key}",
+            _require_in(_SDK_QUESTION, "sdk.question", key),
+            300,
+        )
+        for key in SdkQuestion._fields
+    )
+)
+_reply_prompt = _require_in(_SDK, "sdk", "reply_prompt")
+if not isinstance(_reply_prompt, str) or not _reply_prompt.strip():
+    raise RuntimeError("config.yaml sdk.reply_prompt must be text")
+if len(_reply_prompt) > _REPLY_PROMPT_MAX_CHARS:
+    raise RuntimeError(
+        f"config.yaml sdk.reply_prompt must be at most {_REPLY_PROMPT_MAX_CHARS} characters"
+    )
+_missing_words = [word for word in _REPLY_PROMPT_WORDS if word not in _reply_prompt]
+if _missing_words:
+    raise RuntimeError(
+        f"config.yaml sdk.reply_prompt must name {', '.join(_missing_words)}: core reads the "
+        "model's answer back with these words"
+    )
+# The instructions of the model that reads each reply; extract_ratings.py adds the evals.
+SDK_REPLY_PROMPT: str = _reply_prompt.strip()
 
 # How many of the newest ratings a write destination with `retention: true` keeps.
 KEEP_NEWEST_RATINGS: int = _require_in(_require("retention"), "retention", "keep_newest")

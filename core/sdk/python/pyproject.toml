@@ -1,0 +1,31 @@
+# The ratexp package on PyPI: the one module ratexp.py, standard library only.
+# The version lives in ratexp.py (__version__) and matches ../typescript/package.json;
+# a tag sdk-v<version> publishes both (see .github/workflows/publish-sdk.yml).
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ratexp"
+dynamic = ["version"]
+description = "RateXp SDK: qualify your agent with human evals, asked where the run happened."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "LicenseRef-RateXp-Source-Available-1.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Hikmet Beyoglu" }]
+keywords = ["ai-agents", "human-evals", "feedback", "llm", "ratings"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/HikmetB1/RateXp"
+Documentation = "https://ratexp-core.azurewebsites.net/guide/docs/sdk/"
+
+[tool.setuptools]
+py-modules = ["ratexp"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ratexp.__version__" }

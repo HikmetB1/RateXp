@@ -7,9 +7,10 @@ asks for them or not, and all go wrong quietly if you forget they exist:
   DATABASE_URL cannot change what a test sees;
 * redaction is switched off, because config.yaml ships it on. A test that wants
   redaction has to switch it back on itself (see test_redact_trajectory.py);
-* labeling is switched off by blanking its endpoint, so a developer's own
-  AZURE_OPENAI_ENDPOINT cannot reach a model. A test that wants labeling sets one
-  itself (see test_label_ratings.py).
+* the AI model is switched off by blanking its endpoint, so a developer's own
+  AZURE_OPENAI_ENDPOINT cannot reach a model, neither for labels nor for rating
+  replies. A test that wants the model sets one itself (see test_label_ratings.py
+  and test_extract_ratings.py).
 """
 
 from __future__ import annotations
@@ -40,10 +41,10 @@ def _disable_redaction(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
-def _disable_labeling(monkeypatch):
-    from modules.labeling import label_ratings
+def _disable_the_ai_model(monkeypatch):
+    from modules.ai_model_call import call_ai_model
 
-    monkeypatch.setattr(label_ratings, "LABELING_ENDPOINT", "")
+    monkeypatch.setattr(call_ai_model, "MODEL_ENDPOINT", "")
 
 
 @pytest.fixture

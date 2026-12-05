@@ -1,0 +1,85 @@
+name: publish-sdk
+
+# Publishes the RateXp SDK, the ratexp package, to PyPI and npm when a tag sdk-v<version> is
+# pushed. Both registries trust this workflow (trusted publishing), so no token is stored
+# anywhere. The one-time setup on PyPI and npm: core/README.md, "SDK release".
+on:
+  push:
+    tags: ["sdk-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v3
+      - name: The tag names the version of both packages
+        run: |
+          tag="${GITHUB_REF_NAME#sdk-v}"
+          python_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' core/sdk/python/ratexp.py)
+          typescript_version=$(node -p 'require("./core/sdk/typescript/package.json").version')
+          echo "tag $tag, python $python_version, typescript $typescript_version"
+          [ "$tag" = "$python_version" ] && [ "$tag" = "$typescript_version" ]
+      - name: Run the shared cases in both languages
+        run: |
+          uvx pytest -q -p no:cacheprovider core/sdk/python
+          node --experimental-strip-types --test core/sdk/typescript/ratexp.test.ts
+      # The README of each package carries the example of the root README.md (npm's prepack
+      # runs the same script before npm packs).
+      - name: Copy the example of the root README into the package READMEs
+        run: python3 core/sdk/base/copy_readme_example.py
+      - name: Build the PyPI package
+        run: uv build core/sdk/python --out-dir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-package
+          path: dist/
+
+  pypi:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-package
+          path: dist/
+      # A version PyPI already has is skipped, so a re-run of the tag does no harm.
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  npm:
+    needs: check
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write # trusted publishing, with provenance
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later; Node.js 22 ships npm 10.
+      - run: npm install -g npm@latest
+      # prepack copies the example of the root README into README.md and builds dist/ from
+      # ratexp.ts first. A version npm already has (the first one
+      # goes out by hand, see core/README.md) is skipped.
+      - working-directory: core/sdk/typescript
+        run: |
+          npm ci
+          version=$(node -p 'require("./package.json").version')
+          if [ "$(npm view "ratexp@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "npm already has ratexp $version"
+            exit 0
+          fi
+          npm publish --access public

@@ -35,6 +35,27 @@ jobs:
           uv sync --frozen --extra test
           uv run pytest -q
 
+  # The RateXp SDK: the TypeScript shared cases (the Python ones run with core's tests above),
+  # and a build of both packages, so a tag never finds them broken (see publish-sdk.yml).
+  sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v3
+      - run: node --experimental-strip-types --test core/sdk/typescript/ratexp.test.ts
+      - name: The package READMEs carry the example of the root README
+        run: python3 core/sdk/base/copy_readme_example.py --check
+      - name: Build the npm package
+        working-directory: core/sdk/typescript
+        run: |
+          npm ci
+          npm pack --dry-run
+      - name: Build the PyPI package
+        run: uv build core/sdk/python --out-dir "$RUNNER_TEMP/sdk-python"
+
   docs-server:
     runs-on: ubuntu-latest
     steps:

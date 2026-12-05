@@ -11,7 +11,8 @@ import json
 import logging
 
 import pytest
-from load_config import LABEL_GROUPS, LABELING_TIMEOUT_SECONDS, NO_LABEL
+from load_config import LABEL_GROUPS, MODEL_TIMEOUT_SECONDS, NO_LABEL
+from modules.ai_model_call import call_ai_model
 from modules.labeling import label_ratings
 from modules.labeling.label_ratings import digest_trajectory, label_rating
 
@@ -53,9 +54,9 @@ def model(monkeypatch) -> dict:
         reply = {"choices": [{"message": {"content": content}}]}
         return io.BytesIO(json.dumps(reply).encode())
 
-    monkeypatch.setattr(label_ratings, "LABELING_ENDPOINT", ENDPOINT)
-    monkeypatch.setattr(label_ratings, "_bearer_token", lambda: "tok")
-    monkeypatch.setattr(label_ratings.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(call_ai_model, "MODEL_ENDPOINT", ENDPOINT)
+    monkeypatch.setattr(call_ai_model, "_bearer_token", lambda: "tok")
+    monkeypatch.setattr(call_ai_model.urllib.request, "urlopen", fake_urlopen)
     return sent
 
 
@@ -88,7 +89,7 @@ def test_the_model_is_asked_for_one_value_per_configured_group(model):
     schema = _body(model)["response_format"]["json_schema"]
     assert schema["strict"] is True
     assert schema["schema"]["required"] == list(LABEL_GROUPS)
-    assert model["timeout"] == LABELING_TIMEOUT_SECONDS
+    assert model["timeout"] == MODEL_TIMEOUT_SECONDS
 
 
 def test_a_bad_rating_may_only_get_complaints_and_a_good_one_only_praise(model):
@@ -170,7 +171,7 @@ def test_a_failing_or_slow_model_leaves_every_label_empty(model, error, caplog):
 
 
 def test_without_an_endpoint_nothing_is_sent(model, monkeypatch):
-    monkeypatch.setattr(label_ratings, "LABELING_ENDPOINT", "")
+    monkeypatch.setattr(call_ai_model, "MODEL_ENDPOINT", "")
     assert label_rating(**BAD) == {}
     assert "request" not in model
 

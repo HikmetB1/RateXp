@@ -138,10 +138,11 @@ Each part:
     over `redaction.provider` in `core/config.yaml`.
   - For the `azure` provider, put the output of `terraform output -raw language_endpoint` in
     `redaction.azure_endpoint` in `core/config.yaml`.
-- **Labeling:**
-  - `enable_labeling` gives core the endpoint of the model.
-  - `labeling.enabled` in `core/config.yaml` must also be `true`.
-  - `labeling.deployment` in `core/config.yaml` must be the same as `labeling_model`.
+- **Labeling and SDK replies:**
+  - `enable_labeling` gives core the endpoint of the AI model.
+  - `labeling.enabled` in `core/config.yaml` switches labeling on. `sdk.enabled` switches on
+    the replies to the SDK rating question.
+  - `model.deployment` in `core/config.yaml` must be the same as `labeling_model`.
 - **Destinations (Dynatrace, Phoenix, Bluebox):**
   - `write_adapters.<name>.enabled` in `core/config.yaml` switches each destination on.
   - The `dynatrace_*`, `phoenix_*` and `bluebox_*` values give each destination its endpoint

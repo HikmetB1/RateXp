@@ -58,6 +58,10 @@ RUN python -m spacy download en_core_web_sm && \
 # migration .sql files alongside the code that applies them.
 COPY load_config.py config.yaml ./
 COPY evals/ ./evals/
+# The SDK's one file per language, served for download with this core's address in place
+# (see sdk/base/sdk_contract.md); the package files and the tests stay out of the image.
+COPY sdk/python/ratexp.py ./sdk/python/
+COPY sdk/typescript/ratexp.ts ./sdk/typescript/
 COPY api/ ./api/
 COPY modules/ ./modules/
 # The built docs site, served by api/serve_http.py at /guide/. It sits beside /app, as

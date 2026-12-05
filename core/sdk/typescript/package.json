@@ -1,0 +1,44 @@
+{
+  "name": "ratexp",
+  "version": "0.1.0",
+  "description": "RateXp SDK: qualify your agent with human evals, asked where the run happened.",
+  "keywords": [
+    "ai-agents",
+    "human-evals",
+    "feedback",
+    "llm",
+    "ratings"
+  ],
+  "homepage": "https://ratexp-core.azurewebsites.net/guide/docs/sdk/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HikmetB1/RateXp.git",
+    "directory": "core/sdk/typescript"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Hikmet Beyoglu",
+  "type": "module",
+  "main": "./dist/ratexp.js",
+  "types": "./dist/ratexp.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/ratexp.d.ts",
+      "default": "./dist/ratexp.js"
+    }
+  },
+  "files": [
+    "dist/ratexp.js",
+    "dist/ratexp.d.ts"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test ratexp.test.ts",
+    "prepack": "python3 ../base/copy_readme_example.py && npm run build"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}
