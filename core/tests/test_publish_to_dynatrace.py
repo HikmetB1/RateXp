@@ -63,7 +63,7 @@ def test_every_tile_fits_the_24_column_grid(document):
 
 def test_each_kind_gets_its_visualization_and_size(document):
     panels = clone_dashboard("dynatrace")["panels"]
-    expected = {"number": "singleValue", "line": "lineChart", "bar": "categoricalBarChart"}
+    expected = {"number": "singleValue", "line": "barChart", "bar": "categoricalBarChart"}
     expected |= {"count": "categoricalBarChart", "table": "table"}
     sizes = {"number": (6, 3), "line": (24, 8), "bar": (8, 8), "count": (12, 8), "table": (24, 10)}
     for index, panel in enumerate(panels, start=1):
@@ -72,7 +72,7 @@ def test_each_kind_gets_its_visualization_and_size(document):
         assert (layout["w"], layout["h"]) == sizes[panel["kind"]]
 
 
-def test_charts_name_the_columns_they_plot_and_the_feedback_table_hides_its_request_id(document):
+def test_charts_name_the_columns_they_plot_and_the_feedback_table_hides_the_app_columns(document):
     panels = clone_dashboard("dynatrace")["panels"]
     for index, panel in enumerate(panels, start=1):
         settings = document["tiles"][str(index)]["visualizationSettings"]
@@ -93,14 +93,14 @@ def test_charts_name_the_columns_they_plot_and_the_feedback_table_hides_its_requ
                 }
             }
         elif panel["kind"] == "line":
-            assert settings == {
-                "chartSettings": {
-                    "fieldMapping": {"timestamp": "day", "leftAxisValues": ["good", "bad"]}
-                }
+            assert settings["chartSettings"]["fieldMapping"] == {
+                "timestamp": "timeframe",
+                "leftAxisValues": ["good", "bad"],
             }
         elif panel["id"] == "feedback":
-            # The Dynatrace app opens a rating's conversation by it; the dashboard cannot.
-            assert settings["table"] == {"hiddenColumns": [["request_id"]]}
+            # The Dynatrace app opens a rating's conversation by its request id; a dashboard
+            # table cell cannot.
+            assert settings["table"]["hiddenColumns"] == [["request_id"]]
         else:
             assert settings == {}, panel["id"]
 
@@ -122,15 +122,17 @@ def test_the_feedback_table_names_each_label_column_with_labels_in_front(documen
     assert label_column("business_case") == "Labels: Business case"
     query = _tile(document, "feedback")["query"]
     renames = ", ".join(f"`{label_column(g)}`={g}" for g in LABEL_GROUPS)
-    assert query.endswith(f" | fieldsRename {renames}")
+    assert f" | fieldsRename {renames} | fieldsAdd " in query
 
 
 def test_the_feedback_table_colors_neutral_values_blue_and_good_green_and_bad_red(document):
     colors = _colors(_tile(document, "feedback"))
     blue, green, red = "#0b56e5", "#007242", "#c80026"
-    for column in ("Type", "Name", "Agent", "Model", "Eval", "Comment", "Session"):
-        assert blue in colors[(column, "!=", "")]
-    assert blue in colors[("Labels: Language", "!=", "")]
+    # A dash for an empty value keeps the default color, as in the Dynatrace app.
+    for column in ("Type", "Name", "Agent", "Model", "Eval", "Comment"):
+        assert blue in colors[(column, "!=", "—")]
+    assert ("Session", "!=", "—") not in colors
+    assert blue in colors[("Labels: Language", "!=", "—")]
     assert green in colors[("Score", "=", "good")]
     assert red in colors[("Score", "=", "bad")]
     theme = LABEL_GROUPS["feedback_theme"]
@@ -139,13 +141,58 @@ def test_the_feedback_table_colors_neutral_values_blue_and_good_green_and_bad_re
     for value in theme.when_bad:
         assert red in colors[("Labels: Feedback theme", "=", value)]
     # A split group's values get their side, not the neutral blue.
-    assert ("Labels: Feedback theme", "!=", "") not in colors
+    assert ("Labels: Feedback theme", "!=", "—") not in colors
+
+
+def test_the_feedback_table_shows_when_in_utc_and_a_dash_for_an_empty_value(document):
+    query = _tile(document, "feedback")["query"]
+    shown = query[query.index(" | fieldsAdd When=") :]
+    utc = """When=formatTimestamp(When, format:"yyyy-MM-dd'T'HH:mm:ss'Z'", timezone:"UTC")"""
+    assert utc in shown
+    columns = ("Type", "Name", "Agent", "Model", "Eval", "Score", "Comment", "Labels: Language")
+    for column in columns:
+        assert f'`{column}`=coalesce(`{column}`, "—")' in shown, column
 
 
 def test_the_colored_columns_are_the_feedback_tables_own():
     feedback = next(p for p in clone_dashboard("dynatrace")["panels"] if p["id"] == "feedback")
-    for column in ("Type", "Name", "Agent", "Model", "Eval", "Score", "Comment", "Session"):
+    for column in ("Type", "Name", "Agent", "Model", "Eval", "Score", "Comment"):
         assert f"{column}=" in feedback["dql"], column
+    # Name holds a session rating's session id, so no Session column repeats it.
+    assert "Session=" not in feedback["dql"]
+
+
+def test_the_feedback_tables_name_holds_a_skill_and_its_session_id_on_one_line():
+    # The same text in the dashboard and the Dynatrace app: a dashboard cell holds one line.
+    feedback = next(p for p in clone_dashboard("dynatrace")["panels"] if p["id"] == "feedback")
+    name = (
+        "Name=if(isNull(ratexp.skill_name), ratexp.session_id,"
+        ' else:concat(ratexp.skill_name, " · ", ratexp.session_id))'
+    )
+    assert name in feedback["dql"]
+    assert "session_id=" not in feedback["dql"]
+
+
+def test_the_feedback_table_gives_each_column_a_width_and_comment_the_width_left(document):
+    # A dashboard table sizes its columns to their content, which left a blank column at
+    # the right: each shown column gets pixels, and Comment "1fr", the width left in
+    # Dynatrace's own table.
+    widths = _tile(document, "feedback")["visualizationSettings"]["table"]["columnWidths"]
+    labels = [label_column(group) for group in LABEL_GROUPS]
+    shown = ["When", "Type", "Name", "Agent", "Model", *labels, "Eval", "Score", "Comment"]
+    assert set(widths) == {json.dumps([column]) for column in shown}
+    assert widths.pop('["Comment"]') == "1fr"
+    assert all(isinstance(width, int) and width > 0 for width in widths.values())
+
+
+def test_the_per_day_chart_draws_good_bars_green_and_bad_bars_red(document):
+    overrides = _tile(document, "good_bad_over_time")["visualizationSettings"]["chartSettings"][
+        "seriesOverrides"
+    ]
+    colors = {o["seriesId"][0]: o["override"]["color"]["Default"] for o in overrides}
+    assert set(colors) == {"good", "bad"}
+    assert "#00bb7b" in colors["good"]
+    assert "#d40036" in colors["bad"]
 
 
 def test_each_count_chart_draws_praise_green_and_complaints_red(document):

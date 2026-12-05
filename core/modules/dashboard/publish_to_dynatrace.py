@@ -44,7 +44,8 @@ APP_LIMITS = ("list_view_limit", "list_max_limit")
 _DOCUMENTS_PATH = "/platform/document/v1/documents"
 _VISUALIZATIONS = {
     "number": "singleValue",
-    "line": "lineChart",
+    # Good and bad per day as stacked bars, as the RateXp app and the Dynatrace app draw it.
+    "line": "barChart",
     "bar": "categoricalBarChart",
     "count": "categoricalBarChart",
     "table": "table",
@@ -59,22 +60,11 @@ _TILE_SIZES = {
     "count": (12, 8),
     "table": (24, 10),
 }
-# The columns a chart plots - left unset, Dynatrace picks among all the numbers. Every
-# line panel returns day, good and bad, every bar panel name and percent_good, every count
-# panel name and total (pinned in core/tests/test_clone_dashboard_from_base.py); the key
-# shapes are the ones Dynatrace's own dashboards store.
-_CHART_SETTINGS = {
-    "line": {"fieldMapping": {"timestamp": "day", "leftAxisValues": ["good", "bad"]}},
-    "bar": {
-        "categoricalBarChartSettings": {"categoryAxis": ["name"], "valueAxis": ["percent_good"]}
-    },
-    "count": {"categoricalBarChartSettings": {"categoryAxis": ["name"], "valueAxis": ["total"]}},
-}
 _GRID_COLUMNS = 24
 _HEADER_HEIGHT = 2
 # The colors of the RateXp Dynatrace app (Dynatrace's design tokens), so both Dynatrace views
 # agree: a neutral value blue, a good side green and a bad side red, as text in the table
-# and as bars in the count charts.
+# and as bars in the per-day and count charts.
 _NEUTRAL_COLOR = "var(--dt-colors-text-primary-default, #0b56e5)"
 _SIDE_TEXT_COLORS = {
     "good": "var(--dt-colors-text-success-default, #007242)",
@@ -84,10 +74,49 @@ _SIDE_BAR_COLORS = {
     "good": "var(--dt-colors-charts-status-ideal-default, #00bb7b)",
     "bad": "var(--dt-colors-charts-status-critical-default, #d40036)",
 }
+# The columns a chart plots - left unset, Dynatrace picks among all the numbers. Every
+# line panel returns the time series good and bad over its timeframe, every bar panel name
+# and percent_good, every count panel name and total (pinned in
+# core/tests/test_clone_dashboard_from_base.py); the key shapes are the ones Dynatrace's own
+# dashboards store. A series override names its series by the column it plots, so the good
+# bars are green and the bad bars red.
+_CHART_SETTINGS = {
+    "line": {
+        "fieldMapping": {"timestamp": "timeframe", "leftAxisValues": ["good", "bad"]},
+        "seriesOverrides": [
+            {"seriesId": [side], "override": {"color": {"Default": color}}}
+            for side, color in _SIDE_BAR_COLORS.items()
+        ],
+    },
+    "bar": {
+        "categoricalBarChartSettings": {"categoryAxis": ["name"], "valueAxis": ["percent_good"]}
+    },
+    "count": {"categoricalBarChartSettings": {"categoryAxis": ["name"], "valueAxis": ["total"]}},
+}
 # The feedback table's neutral columns and its score column, as its DQL names them (pinned
 # in core/tests/test_publish_to_dynatrace.py); the label columns come from the label groups.
-_NEUTRAL_COLUMNS = ("Type", "Name", "Agent", "Model", "Eval", "Comment", "Session")
+_NEUTRAL_COLUMNS = ("Type", "Name", "Agent", "Model", "Eval", "Comment")
 _SCORE_COLUMN = "Score"
+# What the feedback table shows for an empty value, as the Dynatrace app does.
+_EMPTY = "—"
+# A dashboard table sizes its columns to their content, and a save in Dynatrace drops a
+# width strategy. So each column of the feedback table gets a width in pixels - wide enough
+# for the longest values seen (a skill and its session id, "human-requirement-adherence"),
+# a label column for its "Labels: ..." heading - and Comment "1fr", the width left in
+# Dynatrace's own table. Dashboards does not stretch Comment by it yet (checked on the dev
+# tenant 2026-11-29), so a wide tile keeps a gap at the right.
+_COMMENT_WIDTH = "1fr"
+_COLUMN_WIDTHS = {
+    "When": 180,
+    "Type": 80,
+    "Name": 380,
+    "Agent": 220,
+    "Model": 160,
+    "Eval": 220,
+    "Score": 70,
+}
+_PX_PER_HEADING_CHARACTER = 8
+_CELL_PADDING = 16
 
 
 def _variable(key: str, values_dql: str) -> dict:
@@ -130,6 +159,29 @@ def _rename_label_columns(groups: list[str]) -> str:
     return " | fieldsRename " + ", ".join(f"`{label_column(g)}`={g}" for g in groups)
 
 
+def _show_values_as_the_app_does(groups: list[str]) -> str:
+    """The DQL that shows the feedback table's values as the Dynatrace app shows them: When
+    as UTC text to the second, and a dash in an empty cell."""
+    columns = [*_NEUTRAL_COLUMNS, *(label_column(g) for g in groups), _SCORE_COLUMN]
+    dashes = ", ".join(f'`{column}`=coalesce(`{column}`, "{_EMPTY}")' for column in columns)
+    return (
+        """ | fieldsAdd When=formatTimestamp(When, format:"yyyy-MM-dd'T'HH:mm:ss'Z'","""
+        f' timezone:"UTC"), {dashes}'
+    )
+
+
+def _column_widths(groups: list[str]) -> dict[str, int | str]:
+    """The feedback table's column widths, keyed by column id (the field's path as JSON:
+    '["When"]'): the fixed widths in pixels, each label column as wide as its heading, and
+    Comment _COMMENT_WIDTH."""
+    widths: dict[str, int | str] = dict(_COLUMN_WIDTHS)
+    for group in groups:
+        heading = label_column(group)
+        widths[heading] = _CELL_PADDING + _PX_PER_HEADING_CHARACTER * len(heading)
+    widths["Comment"] = _COMMENT_WIDTH
+    return {json.dumps([column]): width for column, width in widths.items()}
+
+
 def _color_rule(field: str, comparator: str, value: str, color: str) -> dict:
     """A color rule: the text of `field`, or its bar, in `color` where the value compares."""
     return {
@@ -144,9 +196,10 @@ def _color_rule(field: str, comparator: str, value: str, color: str) -> dict:
 def _table_color_rules(groups: list[str], sides: dict[str, dict[str, str]]) -> list[dict]:
     """The feedback table's colors: every value of a neutral column and of a label group
     that does not split its values blue; a good score and each when_good value green, a
-    bad score and each when_bad value red."""
+    bad score and each when_bad value red. A dash for an empty value keeps the default
+    color, as in the Dynatrace app."""
     neutral = [*_NEUTRAL_COLUMNS, *(label_column(g) for g in groups if g not in sides)]
-    rules = [_color_rule(column, "!=", "", _NEUTRAL_COLOR) for column in neutral]
+    rules = [_color_rule(column, "!=", _EMPTY, _NEUTRAL_COLOR) for column in neutral]
     rules += [
         _color_rule(_SCORE_COLUMN, "=", side, color) for side, color in _SIDE_TEXT_COLORS.items()
     ]
@@ -178,9 +231,10 @@ def build_dashboard_document(dashboard: dict, environment: str) -> dict:
     would cross the grid's right edge. A table panel's hidden_columns, when the YAML gives
     them, stay out of its table.
 
-    The colors follow the RateXp Dynatrace app: the table's label columns are renamed to
-    "Labels: <group>" and colored blue, green or red, and each count chart's bars green
-    (praise) or red (complaints)."""
+    The table and the colors follow the RateXp Dynatrace app: the table's label columns are
+    renamed to "Labels: <group>" and colored blue, green or red, When reads as UTC text and
+    an empty value as a dash, each column has a width, and each count chart's bars are
+    green (praise) or red (complaints)."""
     filters_dql = dashboard["filters"]["dql"].replace("{environment}", environment)
     values = {
         key: dql.replace("{environment}", environment)
@@ -214,7 +268,9 @@ def build_dashboard_document(dashboard: dict, environment: str) -> dict:
             settings["table"] = {"hiddenColumns": [[c] for c in panel["hidden_columns"]]}
         query = fill_app_limits(panel["dql"].replace("{filters}", filters_dql), limits)
         if panel["kind"] == "table":
-            query += _rename_label_columns(groups)
+            query += _rename_label_columns(groups) + _show_values_as_the_app_does(groups)
+            # The columns fill the tile, as the Dynatrace app's table fills its own.
+            settings.setdefault("table", {})["columnWidths"] = _column_widths(groups)
             settings["coloring"] = {"colorRules": _table_color_rules(groups, sides)}
         if panel["kind"] == "count":
             # A count panel counts the values of one label group, which its id ends in.

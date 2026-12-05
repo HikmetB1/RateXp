@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useDql } from "@dynatrace-sdk/react-hooks";
 import { Button } from "@dynatrace/strato-components/buttons";
 import {
@@ -14,8 +14,11 @@ import Colors from "@dynatrace/strato-design-tokens/colors";
 import { isoSeconds } from "../dashboard/buildDownload";
 import { dashboard, groupTitle, labelSide, type Panel as PanelSpec, type Side } from "../dashboard/loadDashboard";
 import { fillFilters, type Filters } from "../dashboard/fillFilters";
-import { ratingsPerDay } from "../dashboard/ratingsPerDay";
+import { fillTypedQuery } from "../dashboard/fillTypedQuery";
+import { anyRated, ratingsPerDay } from "../dashboard/ratingsPerDay";
+import { readQueryError } from "../dashboard/readQueryError";
 import type { QueryTimeframe } from "../dashboard/runDql";
+import { FeedbackQuery, QueryErrorMessage } from "./FeedbackQuery";
 
 export type Row = Record<string, unknown>;
 
@@ -24,9 +27,7 @@ const SKILL_PANELS = new Set(["skills_rated", "percent_good_by_skill"]);
 // The web app's Feedback table columns; the feedback panel's DQL returns every one except
 // Trajectory, which opens the conversation its request_id names, and Labels, which joins
 // the column of each label group.
-const FEEDBACK_COLUMNS = [
-  "When", "Type", "Name", "Agent", "Model", "Labels", "Eval", "Score", "Comment", "Trajectory", "Session",
-];
+const FEEDBACK_COLUMNS = ["When", "Type", "Name", "Agent", "Model", "Labels", "Eval", "Score", "Comment", "Trajectory"];
 // A bar chart row is 32px; the box shows about 5 of them and its value axis, then scrolls.
 const BAR_ROW_PX = 32;
 const BAR_BOX_PX = 5 * BAR_ROW_PX + 48;
@@ -40,10 +41,16 @@ interface PanelProps {
 
 /** One panel: its DQL with the filters filled in, run over the picked timeframe and drawn
  * by its kind - number, line (good vs bad bars per day), bar or the Feedback table. With
- * type session, the skill panels stay and say on top that they do not apply. */
+ * type session, the skill panels stay and say on top that they do not apply. The Feedback
+ * table has a DQL box on top, whose applied query it shows in place of the filters'. */
 export const Panel = ({ panel, filters, timeframe, onOpenTrajectory }: PanelProps) => {
+  // Only the Feedback table sets it, from its DQL box; null runs the panel's own DQL.
+  const [typedQuery, setTypedQuery] = useState<string | null>(null);
   const { data, error, isLoading } = useDql<Row>({
-    query: fillFilters(panel.dql, dashboard.filters.dql, filters),
+    query:
+      typedQuery === null
+        ? fillFilters(panel.dql, dashboard.filters.dql, filters)
+        : fillTypedQuery(panel.dql, typedQuery),
     defaultTimeframeStart: timeframe.start,
     defaultTimeframeEnd: timeframe.end,
   });
@@ -54,8 +61,11 @@ export const Panel = ({ panel, filters, timeframe, onOpenTrajectory }: PanelProp
       {filters.type === "session" && SKILL_PANELS.has(panel.id) && (
         <MessageContainer variant="warning">Does not apply: the type is session, not skill.</MessageContainer>
       )}
+      {panel.kind === "table" && (
+        <FeedbackQuery applied={typedQuery} onApply={setTypedQuery} filters={filters} timeframe={timeframe} />
+      )}
       {error ? (
-        <MessageContainer variant="critical">{error.message}</MessageContainer>
+        <QueryErrorMessage error={readQueryError(error)} />
       ) : (
         <PanelBody panel={panel} rows={rows} loading={isLoading && !data} onOpenTrajectory={onOpenTrajectory} />
       )}
@@ -100,7 +110,7 @@ const PanelBody = ({ panel, rows, loading, onOpenTrajectory }: PanelBodyProps) =
 // Good and bad ratings per day, stacked into the day's total as the web app draws them.
 const GoodBadPerDay = ({ rows, loading }: { rows: Row[]; loading: boolean }) => {
   const [good, bad] = useMemo(() => ratingsPerDay(rows), [rows]);
-  if (!loading && good.datapoints.length === 0) return <Muted>No ratings in this range</Muted>;
+  if (!loading && !anyRated([good, bad])) return <Muted>No ratings in this range</Muted>;
   return (
     <TimeseriesChart variant="bar" loading={loading} height={240}>
       <TimeseriesChart.Bar data={good} color={Colors.Charts.Status.Ideal.Default} />
@@ -176,14 +186,11 @@ interface FeedbackTableProps {
 
 // Neutral values in Dynatrace's blue, as the web app draws them in its own blue: these
 // columns, and the label groups that do not split their values.
-const NEUTRAL_COLUMNS = new Set(["Type", "Name", "Agent", "Model", "Eval", "Comment", "Session"]);
+const NEUTRAL_COLUMNS = new Set(["Type", "Name", "Agent", "Model", "Eval", "Comment"]);
 const NEUTRAL_TEXT_COLOR = Colors.Text.Primary.Default;
 
-/** A column's header, centered over its left-aligned cells, as in the web app. */
-const centeredHeader = (title: string) => ({
-  header: () => <div style={{ width: "100%", textAlign: "center" }}>{title}</div>,
-  label: title,
-});
+/** A column with its header and every cell centered across. */
+const centered = (id: string, title: string) => ({ id, header: title, alignment: "center" as const });
 
 /** The text color of a label value: its side's green or red, else the neutral blue. */
 const labelColor = (group: string, value: unknown): string | undefined => {
@@ -193,16 +200,16 @@ const labelColor = (group: string, value: unknown): string | undefined => {
 };
 
 // The newest ratings that match the filters, in the web app's Feedback table columns, with
-// a Labels column group of one column per label group. A row with a stored conversation
-// gets a "view" button that opens it in the side panel.
+// a Labels column group of one column per label group, every cell centered across and up
+// and down. A row with a stored conversation gets a "view" button that opens it in the
+// side panel.
 const FeedbackTable = ({ rows, loading, onOpenTrajectory }: FeedbackTableProps) => {
   const columns = useMemo<DataTableColumnDef<Row>[]>(
     () =>
       FEEDBACK_COLUMNS.map((key): DataTableColumnDef<Row> => {
         if (key === "Trajectory") {
           return {
-            id: key,
-            ...centeredHeader(key),
+            ...centered(key, key),
             accessor: "request_id",
             cell: ({ rowData }) => (
               <DataTable.DefaultCell>
@@ -219,11 +226,9 @@ const FeedbackTable = ({ rows, loading, onOpenTrajectory }: FeedbackTableProps) 
         }
         if (key === "Labels") {
           return {
-            id: key,
-            ...centeredHeader(key),
+            ...centered(key, key),
             columns: dashboard.label_groups.map((group) => ({
-              id: group,
-              ...centeredHeader(groupTitle(group)),
+              ...centered(group, groupTitle(group)),
               accessor: (row: Row) => cellText(group, row[group]),
               cell: ({ value, rowData }) => (
                 <ColoredCell color={labelColor(group, rowData[group])} strong={labelSide(group, rowData[group]) != null}>
@@ -233,7 +238,7 @@ const FeedbackTable = ({ rows, loading, onOpenTrajectory }: FeedbackTableProps) 
             })),
           };
         }
-        const column = { id: key, ...centeredHeader(key), accessor: (row: Row) => cellText(key, row[key]) };
+        const column = { ...centered(key, key), accessor: (row: Row) => cellText(key, row[key]) };
         if (key === "Score") {
           return {
             ...column,
@@ -250,6 +255,9 @@ const FeedbackTable = ({ rows, loading, onOpenTrajectory }: FeedbackTableProps) 
         if (NEUTRAL_COLUMNS.has(key)) {
           return {
             ...column,
+            // Name holds a skill rating's skill and session id on one line, as the dashboard
+            // shows it, so its column is as wide as its longest name.
+            width: key === "Name" ? "content" : undefined,
             cell: ({ value, rowData }) => (
               <ColoredCell color={rowData[key] == null ? undefined : NEUTRAL_TEXT_COLOR}>{value}</ColoredCell>
             ),
@@ -260,7 +268,15 @@ const FeedbackTable = ({ rows, loading, onOpenTrajectory }: FeedbackTableProps) 
     [onOpenTrajectory],
   );
   if (!loading && rows.length === 0) return <Muted>No ratings in this range</Muted>;
-  return <DataTable data={rows} columns={columns} loading={loading} resizable />;
+  return (
+    <DataTable
+      data={rows}
+      columns={columns}
+      loading={loading}
+      resizable
+      variant={{ verticalAlignment: "center" }}
+    />
+  );
 };
 
 /** A table cell in `color`, or the default color without one; `strong` for a good or bad

@@ -1,24 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useDql } from "@dynatrace-sdk/react-hooks";
-import { Button } from "@dynatrace/strato-components/buttons";
 import type { Timeframe } from "@dynatrace/strato-components/core";
-import { MessageContainer } from "@dynatrace/strato-components/content";
 import { TimeframeSelector } from "@dynatrace/strato-components/filters";
 import { FormField, Label, Select } from "@dynatrace/strato-components/forms";
 import { Flex, Grid } from "@dynatrace/strato-components/layouts";
-import { DownloadIcon } from "@dynatrace/strato-icons";
 import { Panel, type Row } from "../components/Panel";
 import { TrajectoryDetails } from "../components/TrajectoryDetails";
-import { downloadRows, TRANSCRIPT_RESULT_MEGABYTES, transcriptQueries } from "../dashboard/buildDownload";
-import {
-  ALL_FILTERS,
-  fillFilters,
-  fillVariables,
-  keepListedPicks,
-  type Filters,
-} from "../dashboard/fillFilters";
+import { ALL_FILTERS, fillVariables, keepListedPicks, type Filters } from "../dashboard/fillFilters";
 import { dashboard, FILTER_KEYS, type FilterKey, type PanelKind } from "../dashboard/loadDashboard";
-import { runDql, type QueryTimeframe } from "../dashboard/runDql";
+import type { QueryTimeframe } from "../dashboard/runDql";
 
 // 30 days, as the web app and the published Dynatrace dashboard open on.
 const DEFAULT_TIMEFRAME = { from: "now()-30d", to: "now()" };
@@ -34,13 +24,11 @@ const defaultQueryTimeframe = (): QueryTimeframe => ({
 });
 
 /** The web app's Dashboard view: the type / skill / agent / eval / label filters and a
- * timeframe over every panel in dashboard.json, the trajectory download, and the side panel
- * a Feedback row's "view" opens. */
+ * timeframe over every panel in dashboard.json, and the side panel a Feedback row's "view"
+ * opens. The Feedback panel holds the DQL box and the trajectory download. */
 export const Dashboard = () => {
   const [filters, setFilters] = useState<Filters>(ALL_FILTERS);
   const [timeframe, setTimeframe] = useState<QueryTimeframe>(defaultQueryTimeframe);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
   const [opened, setOpened] = useState<Row | null>(null); // the Feedback row in the side panel
 
   // A session rating has no skill, so picking session also drops a picked skill.
@@ -60,35 +48,11 @@ export const Dashboard = () => {
     );
   };
 
-  // The newest 1000 ratings matching the filters, each with its conversation, saved as one
-  // JSON file in the web app's shape (see buildDownload.ts).
-  const download = async () => {
-    setDownloading(true);
-    setDownloadError(null);
-    try {
-      const ratings = await runDql(
-        fillFilters(dashboard.download.dql, dashboard.filters.dql, filters),
-        timeframe,
-      );
-      const ids = ratings.map((r) => r.request_id).filter((id): id is string => typeof id === "string");
-      const transcripts = (
-        await Promise.all(
-          transcriptQueries(ids).map((q) => runDql(q, timeframe, TRANSCRIPT_RESULT_MEGABYTES)),
-        )
-      ).flat();
-      saveJson(downloadRows(ratings, transcripts), "ratexp-feedback.json");
-    } catch (e) {
-      setDownloadError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setDownloading(false);
-    }
-  };
-
   return (
     <Flex flexDirection="column" gap={16} padding={16}>
       {/* The dropdowns share one line, as in the web app: all eight shipped filters fit a
-          wide window, and with less room they wrap. The timeframe and the download follow
-          on the line below. */}
+          wide window, and with less room they wrap. The timeframe follows on the line
+          below. */}
       <Grid gridTemplateColumns="repeat(auto-fit, minmax(120px, 1fr))" gap={12}>
         {/* Session hides the Skill dropdown: the type has no skills to pick. */}
         {FILTER_KEYS.filter((key) => !(key === "skill" && filters.type === "session")).map((key) => (
@@ -102,21 +66,9 @@ export const Dashboard = () => {
           />
         ))}
       </Grid>
-      <Flex alignItems="flex-end" gap={12} flexWrap="wrap">
+      <Flex>
         <TimeframeSelector defaultValue={DEFAULT_TIMEFRAME} onChange={onTimeframe} />
-        <Button
-          variant="emphasized"
-          onClick={() => void download()}
-          loading={downloading}
-          style={{ marginLeft: "auto" }}
-        >
-          <Button.Prefix>
-            <DownloadIcon />
-          </Button.Prefix>
-          Download trajectories
-        </Button>
       </Flex>
-      {downloadError && <MessageContainer variant="critical">{downloadError}</MessageContainer>}
       <Grid gridTemplateColumns="repeat(12, minmax(0, 1fr))" gap={16}>
         {dashboard.panels.map((panel) => (
           <div key={panel.id} style={{ gridColumn: `span ${SPAN[panel.kind]}` }}>
@@ -180,14 +132,3 @@ const FilterSelect = ({ filterKey, filters, timeframe, onPick, onListed }: Filte
     </FormField>
   );
 };
-
-function saveJson(rows: unknown, fileName: string) {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(rows, null, 2)], { type: "application/json;charset=utf-8" }),
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
-}

@@ -23,6 +23,11 @@
 # download.dql is the "Download trajectories" button of the Dynatrace app (app/dynatrace/),
 # which draws these same panels; the published dashboard has no button and skips it.
 #
+# The Dynatrace app's Feedback table also takes a typed DQL query: the app puts the query
+# in place of everything before {filters} in the feedback and download DQL, and leaves
+# every dropdown at all (app/dynatrace/ui/app/dashboard/fillTypedQuery.ts). So both
+# queries keep the shape <records> {filters} <the rest>.
+#
 # {list_view_limit} and {list_max_limit} are the RateXp app's settings of the same names
 # (app/ratexp/config.yaml), so every dashboard shows and downloads as many ratings:
 # publish_to_dynatrace.py and app/dynatrace/scripts/sync-dashboard.mjs fill them in.
@@ -114,12 +119,14 @@ panels:
       fetch logs | filter ratexp.record_type == "feedback" and isNotNull(ratexp.skill_name) {filters}
       | summarize value=countDistinct(ratexp.skill_name)
       | fieldsAdd value=if($type == "session", "n/a: session", else:toString(value))
+  # A time series - timeframe, interval and one count per day in good and bad, zero on a day
+  # nobody rated - since Dynatrace draws a bar as wide as its day only from makeTimeseries:
+  # rows by bin(timestamp, 1d) come out as thin bars.
   good_bad_over_time:
     dql: >-
       fetch logs | filter ratexp.record_type == "feedback" {filters}
-      | summarize good=countIf(ratexp.score == 1), bad=countIf(ratexp.score == 2),
-      by:{day=bin(timestamp, 1d)}
-      | sort day asc
+      | makeTimeseries {good=countIf(ratexp.score == 1, default:0),
+      bad=countIf(ratexp.score == 2, default:0)}, interval:1d
   # The three bar panels list every row, worst first; their tile is sized for about 5.
   percent_good_by_skill:
     title: Percent good by skill (worst first)
@@ -166,17 +173,20 @@ panels:
       | fieldsAdd name=coalesce(transcript.{group}, ratexp.{group}) | filter isNotNull(name)
       | summarize total=count(), by:{name} | sort total desc, name asc
   # The newest list_view_limit ratings with every column of the web app's Feedback table
-  # except Trajectory, and a column per label group in place of its Labels column:
-  # request_id names the rating's stored conversation (null when none was stored), which
-  # the Dynatrace app opens from a "view" button. The published dashboard hides it.
+  # except Trajectory, and a column per label group in place of its Labels column. Name is
+  # a skill rating's skill and session id on one line ("handoff · c267ba5f-..."), the same
+  # in the dashboard and the Dynatrace app, and a session rating's session id; core gives
+  # every rating a session id. The published dashboard hides request_id, which names the
+  # rating's stored conversation (null when none was stored) that the app's "view" opens.
   feedback:
     hidden_columns: [request_id]
     dql: >-
       fetch logs | filter ratexp.record_type == "feedback" {filters}
       | sort timestamp desc | limit {list_view_limit}
       | fields When=timestamp, Type=if(isNull(ratexp.skill_name), "session", else:"skill"),
-      Name=coalesce(ratexp.skill_name, ratexp.session_id), Agent=ratexp.agent,
+      Name=if(isNull(ratexp.skill_name), ratexp.session_id,
+      else:concat(ratexp.skill_name, " · ", ratexp.session_id)), Agent=ratexp.agent,
       Model=coalesce(transcript.model, splitString(ratexp.agent, " ")[1]){labels.field},
       Eval=ratexp.eval_name,
       Score=if(ratexp.score == 1, "good", else:if(ratexp.score == 2, "bad")),
-      Comment=ratexp.comment, Session=ratexp.session_id, request_id=transcript.request_id
+      Comment=ratexp.comment, request_id=transcript.request_id

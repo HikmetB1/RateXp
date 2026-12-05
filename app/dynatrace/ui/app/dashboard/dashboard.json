@@ -45,7 +45,7 @@
       "id": "good_bad_over_time",
       "title": "Good vs bad per day",
       "kind": "line",
-      "dql": "fetch logs | filter ratexp.record_type == \"feedback\" {filters} | summarize good=countIf(ratexp.score == 1), bad=countIf(ratexp.score == 2), by:{day=bin(timestamp, 1d)} | sort day asc"
+      "dql": "fetch logs | filter ratexp.record_type == \"feedback\" {filters} | makeTimeseries {good=countIf(ratexp.score == 1, default:0), bad=countIf(ratexp.score == 2, default:0)}, interval:1d"
     },
     {
       "id": "percent_good_by_skill",
@@ -84,7 +84,7 @@
       "hidden_columns": [
         "request_id"
       ],
-      "dql": "fetch logs | filter ratexp.record_type == \"feedback\" {filters} | sort timestamp desc | limit 10 | fields When=timestamp, Type=if(isNull(ratexp.skill_name), \"session\", else:\"skill\"), Name=coalesce(ratexp.skill_name, ratexp.session_id), Agent=ratexp.agent, Model=coalesce(transcript.model, splitString(ratexp.agent, \" \")[1]), business_case=coalesce(transcript.business_case, ratexp.business_case), language=coalesce(transcript.language, ratexp.language), task_type=coalesce(transcript.task_type, ratexp.task_type), feedback_theme=coalesce(transcript.feedback_theme, ratexp.feedback_theme), Eval=ratexp.eval_name, Score=if(ratexp.score == 1, \"good\", else:if(ratexp.score == 2, \"bad\")), Comment=ratexp.comment, Session=ratexp.session_id, request_id=transcript.request_id"
+      "dql": "fetch logs | filter ratexp.record_type == \"feedback\" {filters} | sort timestamp desc | limit 10 | fields When=timestamp, Type=if(isNull(ratexp.skill_name), \"session\", else:\"skill\"), Name=if(isNull(ratexp.skill_name), ratexp.session_id, else:concat(ratexp.skill_name, \" · \", ratexp.session_id)), Agent=ratexp.agent, Model=coalesce(transcript.model, splitString(ratexp.agent, \" \")[1]), business_case=coalesce(transcript.business_case, ratexp.business_case), language=coalesce(transcript.language, ratexp.language), task_type=coalesce(transcript.task_type, ratexp.task_type), feedback_theme=coalesce(transcript.feedback_theme, ratexp.feedback_theme), Eval=ratexp.eval_name, Score=if(ratexp.score == 1, \"good\", else:if(ratexp.score == 2, \"bad\")), Comment=ratexp.comment, request_id=transcript.request_id"
     }
   ],
   "label_groups": [

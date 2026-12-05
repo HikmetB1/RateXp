@@ -425,14 +425,15 @@ The tests of RateXp ran with these coding agents and models:
 
 ## The RateXp Dynatrace app: read and export the feedback
 <p align="center">
-  <img src="./assets/dynatrace-app.png" alt="The RateXp Dynatrace app" width="720">
+  <img src="./assets/demo-dynatrace.gif" alt="RateXp demo - rating a whole Claude Code session, opening the rating in the RateXp Dynatrace app and filtering the Feedback table with a DQL query" width="720">
 </p>
 
 The [RateXp Dynatrace app](./app/dynatrace/README.md) is one of the destinations: the RateXp
 Dynatrace app shows the feedback that core writes with the `app_be_dynatrace` write adapter,
 when the feedback arrives. The RateXp Dynatrace app has this view:
 
-- **Dashboard:** panels, filters, a time range and **Download trajectories**.
+- **Dashboard:** panels, filters, a time range, and a Feedback table with a DQL box and
+  **Download trajectories**.
 
 See [Destinations](#destinations-where-core-writes-the-feedback) and
 [View options](./docs/read-the-feedback.md#view-options-where-to-see-the-human-evals).
