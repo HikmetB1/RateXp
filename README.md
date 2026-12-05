@@ -185,8 +185,8 @@ review agent, an agent that summarizes Jira tickets, etc. The developer ships th
 the RateXp SDK. At the end of a run, the agent asks its users the human evals where the run
 happened, and the users answer in their own words.
 
-1. **Install the SDK:** Type the command, or add `ratexp` to `requirements.txt` or
-   `package.json`.
+1. **Install the SDK:** Type the command, or add the package to the dependencies of the
+   agent (`requirements.txt` or `package.json`).
 
    <!-- tabs -->
    **Python:**
@@ -198,7 +198,7 @@ happened, and the users answer in their own words.
    **TypeScript:**
 
    ```bash
-   npm install ratexp
+   npm install @ratexp/ratexp
    ```
 
 2. **Ask for a rating at the end of a run:** Post the question where the person is, then
@@ -224,7 +224,7 @@ happened, and the users answer in their own words.
    **TypeScript:**
 
    ```typescript
-   import { RateXp } from "ratexp";
+   import { RateXp } from "@ratexp/ratexp";
 
    const rx = new RateXp({ agent: "acme-review-bot" });
 
@@ -238,8 +238,9 @@ happened, and the users answer in their own words.
    }
    ```
 
-- **The code of the agent:** `post_comment`, `reply_text` and `messages` stand for the code
-  that the agent already has.
+- **The code of the agent:** These names stand for the code that the agent already has:
+  - **Python:** `post_comment`, `reply_text` and `messages`.
+  - **TypeScript:** `postComment`, `replyText` and `messages`.
 - **The reply:** RateXp stores one rating for each eval that the person answered. RateXp
   stores the messages only when the person says so.
 <!-- shared:end sdk-quick-start -->
@@ -394,10 +395,10 @@ sequenceDiagram
    the screen when you view the results.
 14. <a id="feature-sdk"></a>**SDK: qualify your agent with human evals:** Install the RateXp
    SDK in your own agent (for example, a chatbot, a pull request review agent, an agent that
-   summarizes Jira tickets, etc.) with `pip install ratexp` or `npm install ratexp`. At the
-   end of a run, the agent asks its users the human evals where the run happened. They
-   answer in their own words, and you see what your agent does well and what to improve. See
-   [SDK](./docs/sdk.md).
+   summarizes Jira tickets, etc.) with `pip install ratexp` or
+   `npm install @ratexp/ratexp`. At the end of a run, the agent asks its users the human evals
+   where the run happened. They answer in their own words, and you see what your agent does
+   well and what to improve. See [SDK](./docs/sdk.md).
 
 <!-- shared:start destinations -->
 ## Destinations: where core writes the feedback

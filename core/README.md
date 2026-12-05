@@ -285,26 +285,27 @@ uv sync --extra test --extra dynatrace-otlp && uv run pytest
 
 ## SDK release: publish to PyPI and npm
 
-The RateXp SDK in [`sdk/`](./sdk/) is the package `ratexp` on PyPI and on npm. A tag
-`sdk-v<version>` publishes both: [`publish-sdk.yml`](../.github/workflows/publish-sdk.yml)
-checks that the tag matches both versions, runs the shared cases, and publishes with trusted
-publishing. No token is stored in GitHub.
+The RateXp SDK in [`sdk/`](./sdk/) is the package `ratexp` on PyPI and `@ratexp/ratexp` on
+npm. A tag `sdk-v<version>` publishes both:
+[`publish-sdk.yml`](../.github/workflows/publish-sdk.yml) checks that the tag matches both
+versions, runs the shared cases, and publishes with trusted publishing. No token is stored in
+GitHub.
 
 1. **One version:** Set the same version in `sdk/python/ratexp.py` (`__version__`) and in
    `sdk/typescript/package.json` (`version`). A test fails when the two are not the same.
-   - **Code example:** The README of each package carries the code example of the "Agent
-     developers" quick start in the root `README.md`. Change the example there only.
-     [`sdk/base/copy_readme_example.py`](./sdk/base/copy_readme_example.py) copies it into
-     the package READMEs: npm's `prepack` and the release run the script, and CI fails when a
-     copy is stale.
+   - **Package READMEs:** The README of each package carries the "Agent developers" quick
+     start of the root `README.md`. Change the quick start there only.
+     [`sdk/base/copy_readme_quick_start.py`](./sdk/base/copy_readme_quick_start.py) copies it
+     into the package READMEs: npm's `prepack` and the release run the script, and CI fails
+     when a copy is stale.
 2. **One-time setup, PyPI:** Make an account on [pypi.org](https://pypi.org). Under Your
    projects, Publishing, add a pending publisher: project `ratexp`, owner `HikmetB1`,
    repository `RateXp`, workflow `publish-sdk.yml`, environment `pypi`.
-3. **One-time setup, npm:** Make an account on [npmjs.com](https://www.npmjs.com). Publish
-   the first version from your machine: in `sdk/typescript`, run `npm login`, then
-   `npm publish --access public`. Then, in the settings of the package `ratexp`, add a
-   trusted publisher: GitHub Actions, owner `HikmetB1`, repository `RateXp`, workflow
-   `publish-sdk.yml`, environment `npm`.
+3. **One-time setup, npm:** Make an account on [npmjs.com](https://www.npmjs.com), and add
+   the organization `ratexp`. Publish the first version from your machine, in a terminal: in
+   `sdk/typescript`, run `npm login`, then `npm publish --access public`. Then, in the
+   settings of the package `@ratexp/ratexp`, add a trusted publisher: GitHub Actions, owner
+   `HikmetB1`, repository `RateXp`, workflow `publish-sdk.yml`, environment `npm`.
 4. **Release:** Push the tag, for example `git tag sdk-v0.1.0` and
    `git push origin sdk-v0.1.0`. A version that a registry already has is skipped, so the
    first version from step 3 goes to PyPI only, and each later version goes to both.

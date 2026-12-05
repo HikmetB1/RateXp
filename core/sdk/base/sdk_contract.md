@@ -2,8 +2,8 @@
 
 The RateXp SDK lets your own agent ask a person for a rating where the run happened: in a
 chat, on a pull request, on a Jira ticket. Each language is one file that follows this
-contract. pip and npm publish the file as the package `ratexp`; core also serves the same
-file for download. The docs page for the users of the SDK is
+contract. pip publishes the file as the package `ratexp`, and npm as `@ratexp/ratexp`; core
+also serves the same file for download. The docs page for the users of the SDK is
 [docs/sdk.md](../../../docs/sdk.md).
 
 ## Files
@@ -12,7 +12,7 @@ file for download. The docs page for the users of the SDK is
 |---|---|
 | `base/sdk_contract.md` | This contract. |
 | `base/sdk_cases.json` | The shared test cases. The tests of every language run each case. |
-| `base/copy_readme_example.py` | Copies the code example of the root `README.md` into the README of each package (PyPI and npm show a README with no includes). |
+| `base/copy_readme_quick_start.py` | Copies the "Agent developers" quick start of the root `README.md` into the README of each package. |
 | `python/ratexp.py` | The Python SDK, Python 3.9 or later, standard library only. |
 | `python/pyproject.toml`, `python/README.md`, `python/LICENSE` | The PyPI package around `ratexp.py`. |
 | `python/test_ratexp.py` | Runs the shared cases against `ratexp.py`. core's `pytest` collects it. |
@@ -67,10 +67,11 @@ the whole reply.
    core on a local port: the fake core answers with the case's `core_answers` in order and
    records each request. Compare the recorded requests and the result with the case.
 3. Package the file for the registry of the language, with the same version and the repo's
-   `LICENSE`, and publish it in `.github/workflows/publish-sdk.yml`. Add a tab with the code
-   example to the "Agent developers" quick start of the root `README.md`, put
-   `<!-- example:start -->` and `<!-- example:end -->` lines in the README of the package, and
-   add the README to `TARGETS` in `base/copy_readme_example.py`.
+   `LICENSE`, and publish it in `.github/workflows/publish-sdk.yml`. Add a tab for the
+   language to both steps of the "Agent developers" quick start of the root `README.md`, put
+   `<!-- quick-start:start -->` and `<!-- quick-start:end -->` lines in the README of the
+   package, and add the tab label and the README to `TARGETS` in
+   `base/copy_readme_quick_start.py`.
 4. Serve the file: add a route next to `get_python_sdk` in `api/serve_http.py`, and a `COPY`
    line next to the other SDK files in `core/Dockerfile`.
 5. Run the new tests in `.github/workflows/ci.yml`, and add a tab for the language in

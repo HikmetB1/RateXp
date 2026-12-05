@@ -46,8 +46,8 @@ jobs:
           node-version: 22
       - uses: astral-sh/setup-uv@v3
       - run: node --experimental-strip-types --test core/sdk/typescript/ratexp.test.ts
-      - name: The package READMEs carry the example of the root README
-        run: python3 core/sdk/base/copy_readme_example.py --check
+      - name: The package READMEs carry the quick start of the root README
+        run: python3 core/sdk/base/copy_readme_quick_start.py --check
       - name: Build the npm package
         working-directory: core/sdk/typescript
         run: |

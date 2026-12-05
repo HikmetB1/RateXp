@@ -1,9 +1,9 @@
 /**
  * RateXp SDK: qualify your agent with human evals, asked where the run happened.
  *
- * Install it with npm, or put ratexp in package.json:
+ * Install it with npm, or put @ratexp/ratexp in package.json:
  *
- *     npm install ratexp
+ *     npm install @ratexp/ratexp
  *
  * Or download this one file from your RateXp core, with the address of that core inside:
  *
@@ -13,7 +13,7 @@
  * the pull request, the Jira ticket). The person answers any of the evals in their own words.
  * Then your agent sends the reply to RateXp, with the chat history:
  *
- *     import { RateXp } from "ratexp"; // or "./ratexp" for the downloaded file
+ *     import { RateXp } from "@ratexp/ratexp"; // or "./ratexp" for the downloaded file
  *
  *     const rx = new RateXp({ agent: "acme-review-bot" });
  *     await postComment(await rx.ratingQuestion()); // every eval of core, or ratingQuestion([...])

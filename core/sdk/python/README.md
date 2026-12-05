@@ -1,32 +1,41 @@
 # ratexp: the RateXp SDK for Python
 
-Qualify your own agent with human evals. At the end of a run, your agent asks its users the
-human evals where the run happened: in the chat, on the pull request or on the Jira ticket.
-They answer in their own words, and you see what your agent does well and what to improve.
+<!-- quick-start:start: copied from the root README.md by ../base/copy_readme_quick_start.py; edit it there -->
+A developer builds their own agent or agentic app, for example, a chatbot, a pull request
+review agent, an agent that summarizes Jira tickets, etc. The developer ships the agent with
+the RateXp SDK. At the end of a run, the agent asks its users the human evals where the run
+happened, and the users answer in their own words.
 
-```bash
-pip install ratexp
-```
+1. **Install the SDK:** Type the command, or add the package to the dependencies of the
+   agent (`requirements.txt` or `package.json`).
 
-<!-- example:start: copied from the root README.md by ../base/copy_readme_example.py; edit it there -->
-```python
-from ratexp import RateXp
+   ```bash
+   pip install ratexp
+   ```
 
-rx = RateXp(agent="acme-review-bot")
+2. **Ask for a rating at the end of a run:** Post the question where the person is, then
+   send the reply of the person to RateXp.
 
-# At the end of the run: post the question where the person is.
-post_comment(rx.rating_question())
+   ```python
+   from ratexp import RateXp
 
-# When the person replies:
-rating = rx.send_reply(reply_text, session_id="pr-42", messages=messages)
-if rating is None:
-    ...  # The reply answers no eval: handle the reply as usual.
-```
-<!-- example:end -->
+   rx = RateXp(agent="acme-review-bot")
 
-- **Core:** The SDK sends the ratings to the hosted RateXp core. To use your own core, set
-  the `RATEXP_URL` environment variable, or give `RateXp(agent, core_url=...)`.
-- **Requirements:** Python 3.9 or later. No dependencies.
+   # At the end of the run: post the question where the person is.
+   post_comment(rx.rating_question())
+
+   # When the person replies:
+   rating = rx.send_reply(reply_text, session_id="pr-42", messages=messages)
+   if rating is None:
+       ...  # The reply answers no eval: handle the reply as usual.
+   ```
+
+- **The code of the agent:** These names stand for the code that the agent already has:
+  - **Python:** `post_comment`, `reply_text` and `messages`.
+- **The reply:** RateXp stores one rating for each eval that the person answered. RateXp
+  stores the messages only when the person says so.
+<!-- quick-start:end -->
+
 - **Guide:** [SDK: qualify your agent with human evals](https://ratexp-core.azurewebsites.net/guide/docs/sdk/).
 - **License:** The [RateXp Source Available License 1.0](./LICENSE). RateXp is not open
   source.

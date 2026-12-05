@@ -1,5 +1,5 @@
 {
-  "name": "ratexp",
+  "name": "@ratexp/ratexp",
   "version": "0.1.0",
   "description": "RateXp SDK: qualify your agent with human evals, asked where the run happened.",
   "keywords": [
@@ -36,7 +36,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "node --experimental-strip-types --test ratexp.test.ts",
-    "prepack": "python3 ../base/copy_readme_example.py && npm run build"
+    "prepack": "python3 ../base/copy_readme_quick_start.py && npm run build"
   },
   "devDependencies": {
     "typescript": "^6.0.3"

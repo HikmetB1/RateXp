@@ -30,10 +30,10 @@ jobs:
         run: |
           uvx pytest -q -p no:cacheprovider core/sdk/python
           node --experimental-strip-types --test core/sdk/typescript/ratexp.test.ts
-      # The README of each package carries the example of the root README.md (npm's prepack
-      # runs the same script before npm packs).
-      - name: Copy the example of the root README into the package READMEs
-        run: python3 core/sdk/base/copy_readme_example.py
+      # The README of each package carries the agent developers quick start of the root
+      # README.md (npm's prepack runs the same script before npm packs).
+      - name: Copy the quick start of the root README into the package READMEs
+        run: python3 core/sdk/base/copy_readme_quick_start.py
       - name: Build the PyPI package
         run: uv build core/sdk/python --out-dir dist
       - uses: actions/upload-artifact@v4
@@ -71,15 +71,16 @@ jobs:
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later; Node.js 22 ships npm 10.
       - run: npm install -g npm@latest
-      # prepack copies the example of the root README into README.md and builds dist/ from
-      # ratexp.ts first. A version npm already has (the first one
-      # goes out by hand, see core/README.md) is skipped.
+      # prepack copies the quick start of the root README into README.md, and builds dist/
+      # from ratexp.ts. A version npm already has (the first one goes out by hand, see
+      # core/README.md) is skipped.
       - working-directory: core/sdk/typescript
         run: |
           npm ci
           version=$(node -p 'require("./package.json").version')
-          if [ "$(npm view "ratexp@$version" version 2>/dev/null)" = "$version" ]; then
-            echo "npm already has ratexp $version"
+          name=$(node -p 'require("./package.json").name')
+          if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "npm already has $name $version"
             exit 0
           fi
           npm publish --access public

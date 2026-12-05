@@ -46,7 +46,7 @@ the README.
 <!-- /shared -->
 
 - **Ship it with your agent:** Put `ratexp` in the dependencies of your agent, for example
-  `ratexp==0.1.0` in `requirements.txt`, or `"ratexp": "0.1.0"` in `package.json`.
+  `ratexp==0.1.0` in `requirements.txt`, or `"@ratexp/ratexp": "0.1.0"` in `package.json`.
 - **Python:** Python 3.9 or later. No dependencies.
 - **TypeScript:** Node.js 20 or later, or any other runtime with `fetch`. An ES module with
   type definitions. No dependencies.
