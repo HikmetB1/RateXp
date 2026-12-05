@@ -1,6 +1,6 @@
 {
   "name": "@ratexp/ratexp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "RateXp SDK: qualify your agent with human evals, asked where the run happened.",
   "keywords": [
     "ai-agents",

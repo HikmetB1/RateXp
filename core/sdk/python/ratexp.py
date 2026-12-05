@@ -36,7 +36,7 @@ import urllib.request
 import uuid
 from dataclasses import dataclass
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # The core to talk to when neither core_url nor RATEXP_URL names one: the hosted core. A
 # download from a core holds that core's address here instead.
