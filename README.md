@@ -27,12 +27,14 @@
 
 <a id="intro"></a>
 **The problem:**
-- Benchmarks and tests measure coding agents and skills, but they do not show whether a real
-  session actually helped the human user.
-- The person who worked with the agent is seldom asked how the experience felt, so the people
-  who can fix the agent or the skill do not know if a session was productive or wasted time.
-- The end user often has no meaningful way to describe their pain in their own words to the
-  people who can improve the offered solution.
+- In benchmarks and automated evals, a machine is the judge: tests or an AI model score the
+  agentic experience. In a real session, the human end user is the judge: really satisfied or
+  not.
+- The human end user who worked with the agent is seldom asked how the experience felt, so the
+  people who can fix the agent or the skill do not know if a session was productive or wasted
+  time.
+- The human end user often has no meaningful way to describe their pain in their own words to
+  the people who can improve the offered agentic solution.
 
 **How RateXp solves the problem:**
 - **The concept, human evals:** RateXp collects human evals (human feedback) on the agentic
@@ -52,13 +54,16 @@
     See [Labels](#feature-labels).
   - Thus, the company trains the employees where necessary, and tells the vendor what to
     improve.
-- **An employee who uses a coding agent or a skill:**
-  - The employee tells in seconds what worked and what did not, in the whole session or in
-    one run of a skill. See [Session rating](#feature-session-rating) and
+- **A human end user of a coding agent, a skill or an agentic experience:**
+  - The human end user tells in seconds what worked and what did not, in the whole session or
+    in one run of a skill. See [Session rating](#feature-session-rating) and
     [Skill rating](#feature-skill-rating).
   - The admin or the vendor of the coding agent, or the author of the skill, hears from the
-    employee.
-- **A person who writes skills for a coding agent:**
+    human end user.
+- **Agent developers:**
+  - The agent developer sees how people rate the agent in real work, not only in the tests of
+    the agent developer.
+- **Skill authors:**
   - The skill author sees how people rate the skill in real work, not only in the tests of
     the skill author.
 
@@ -69,17 +74,7 @@ developer bundles the RateXp SDK with their own agent one time. See
 <!-- shared:start quick-start -->
 ## Quick start: install RateXp
 
-There are two ways to install RateXp, depending on who installs it:
-
-- **[Coding agent and skill users](#coding-agent-and-skill-users-install-the-ratexp-plugin):**
-  The end user installs the RateXp plugin in the coding agent (for example, Claude Code or
-  the Cursor CLI), as the admin, the vendor or a skill author asks. RateXp then collects their
-  human evals on a session or a skill run.
-- **[Agent developers](#agent-developers-bundle-the-ratexp-sdk-with-the-agent):** A developer
-  adds the RateXp SDK to their own agent or agentic app. RateXp then collects the human evals
-  of its end users on a run, where the run happened.
-
-### Coding agent and skill users: install the RateXp plugin
+### Agentic solution end users: install the RateXp plugin into their coding agent
 
 The admin or the vendor of a coding agent, or the author of a skill, asks the users to
 install RateXp. A user can also install RateXp alone. Each user installs the RateXp plugin
