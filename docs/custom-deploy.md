@@ -108,10 +108,12 @@ not keep a database password anywhere.
 
 [`infra/variables.tf`](../infra/variables.tf) describes each optional value:
 
-- `enable_*`
-- `phoenix_*`
-- `bluebox_*`
-- `dynatrace_*`
+| Values | What the values set |
+|---|---|
+| `enable_*` | Switch on an optional Azure part: `enable_seeder` (the seeder), `enable_labeling` (the AI model of labeling and the SDK replies) and `enable_redaction` (the AI Language account of the `azure` redaction adapter). Each part is off by default. |
+| `phoenix_*` | The endpoint, the API key and the project of the `phoenix` destination of core. |
+| `bluebox_*` | The OTLP endpoint and the token of the `bluebox` destination of core. |
+| `dynatrace_*` | The tenant URL and the token of the `app_be_dynatrace` destination of core, and the apps host that the app reads when the Dynatrace read source is on. |
 
 After you change a value:
 
@@ -179,21 +181,21 @@ After the check on dev, the same images go to prod.
   the PostgreSQL server of prod, dev has a database of its own.
 - **Terraform:** Dev is the `dev` workspace of the Terraform stack in `infra/`. Prod is the
   `default` workspace.
-- **`infra/dev.tfvars`:** Holds only the values that are different on dev. Git ignores
-  `dev.tfvars`. Terraform also reads the `terraform.tfvars` of prod, and a value in
-  `dev.tfvars` wins. Thus, keep `terraform.tfvars`. Set these values in `dev.tfvars`:
-  - **`environment`:** `"dev"`.
-  - **`phoenix_project_name`:** A Phoenix project of its own.
-  - **`seed_schedule`:** A slow schedule, because each seeder run costs model credits.
-  - **`shared_language_account_name` and `shared_language_resource_group`:** The Language
-    account of prod. Azure gives one free F0 Language account to each subscription.
-  - **`shared_postgres_server_name` and `shared_postgres_resource_group`:** The PostgreSQL
-    server of prod.
-  - **`pg_database`:** The name of the dev database on that server, for example
-    `"ratexp_dev"`.
 - **Dynatrace and Bluebox:** Dev core writes to the same Dynatrace tenant and Bluebox
   workspace as prod. For how the Dynatrace views keep the dev records apart, see
   [View options](./read-the-feedback.md#view-options-where-to-see-the-human-evals).
+- **`infra/dev.tfvars`:** Holds only the values that are different on dev. Git ignores
+  `dev.tfvars`. Terraform also reads the `terraform.tfvars` of prod, and a value in
+  `dev.tfvars` wins. Thus, keep `terraform.tfvars`. Set these values in `dev.tfvars`:
+
+  | Value | What to set on dev |
+  |---|---|
+  | `environment` | `"dev"`. |
+  | `phoenix_project_name` | A Phoenix project of its own. |
+  | `seed_schedule` | A slow schedule, because each seeder run costs model credits. |
+  | `shared_language_account_name` and `shared_language_resource_group` | The Language account of prod. Azure gives one free F0 Language account to each subscription. |
+  | `shared_postgres_server_name` and `shared_postgres_resource_group` | The PostgreSQL server of prod. |
+  | `pg_database` | The name of the dev database on that server, for example `"ratexp_dev"`. |
 
 #### Create dev: from zero to live
 

@@ -55,11 +55,11 @@ npm install && npm start
 
 ## Config: every key in app.config.json
 
-- `environmentUrl`: The apps host of the tenant that the RateXp Dynatrace app runs on.
-- `app.id` / `app.name` / `app.version`: How the tenant lists the RateXp Dynatrace app. Each
-  deploy needs a higher `version`.
-- `app.scopes`: `storage:logs:read` and `storage:buckets:read`, to read the logs that core
-  writes.
+| Key | What the key does |
+|---|---|
+| `environmentUrl` | The apps host of the tenant that the RateXp Dynatrace app runs on. |
+| `app.id` / `app.name` / `app.version` | How the tenant lists the RateXp Dynatrace app. Each deploy needs a higher `version`. |
+| `app.scopes` | `storage:logs:read` and `storage:buckets:read`, to read the logs that core writes. |
 
 ## Tests: how to run them
 

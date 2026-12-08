@@ -245,7 +245,7 @@ deployed systems: one against a deployed stack, and one with the real agents on 
    - **Copy its shape:** Use the same sections, in the same order, with the same headings.
      Leave out a section that does not apply.
    - **Example:** The component READMEs put their settings under
-     `## Config: every key in config.yaml`, with one bullet for each key.
+     `## Config: every key in config.yaml`, in a table with one row for each key.
    - **Why:** Readers compare docs side by side. A different shape for the same section makes
      the reader read again.
 
@@ -257,6 +257,13 @@ deployed systems: one against a deployed stack, and one with the real agents on 
    Each sentence must stand on its own: "the RateXp app and the RateXp Dynatrace app", not
    "the two apps"; "Total ratings and Percent good", not "totals". State the general rule, put the
    current cases in brackets, and put the exceptions separately.
+
+8. **Put config keys and env variables in a table.**
+   A config table has the columns Key, What the key does and Env override. Leave out Env
+   override when no env variable overrides a key of the file. An env table has the columns
+   Variable and What the variable does. Give each sub-key a row of its own as a dotted key
+   (`labeling.enabled`). Put each rule that is not a key in a list below the table, and start
+   the item title with the key (``**`labeling`, After a change:**``).
 
 ## Code rules: how code should read
 
