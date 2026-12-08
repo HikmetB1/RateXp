@@ -98,6 +98,8 @@ startup with an error.
 | `default_survey_eval` | The eval that RateXp asks where Claude Code has no rating panel, on `/ratexp:rate` and every Nth turn. The value is the name of one file in [`evals/`](./evals/). | |
 | `redaction.enabled` | Switches the masks for personal data on or off. | |
 | `redaction.provider` | Selects the adapter: `presidio` (in-process, free) or `azure` (AI Language, billed for each 1,000 records). The image contains both adapters. To change the adapter, change one value and restart core. You do not have to build the image again. | `RATEXP_REDACTION_PROVIDER` |
+| `redaction.languages` | The languages of the masks. When core cannot detect the language of a text, or detects a language that is not in the list, core uses a fallback language. For `azure`, the fallback is the first language in the list. For `presidio`, the fallback is the first listed language among `en`, `es`, `fr`, `pt` and `ru`, or `en` when the list holds none of them. `presidio` masks names only in the listed languages among `en`, `es`, `fr`, `pt` and `ru`. When the list contains `en`, `presidio` also masks emails, phone numbers and card numbers in each language. `azure` masks names in each listed language. | |
+| `redaction.azure_endpoint` | The endpoint of the AI Language account of the `azure` adapter. When redaction is on, the provider is `azure` and the endpoint is empty, core does not start. On Azure, see [Custom deploy](../docs/custom-deploy.md#terraform-and-configyaml-which-one-counts). | |
 | `model` | The AI model that labeling and the SDK replies share. | |
 | `model.endpoint_env` | The env var that holds the address of the Azure OpenAI account. When the env var is not set, core labels nothing and reads no SDK reply. | |
 | `model.deployment` and `model.api_version` | The Azure OpenAI deployment, and the API version that core calls the deployment with. On Azure, `deployment` must be the same as `labeling_model` in `infra/` (see [Custom deploy](../docs/custom-deploy.md)). | |
@@ -120,10 +122,12 @@ startup with an error.
 | `retention` | How many of the newest ratings a destination keeps. | |
 | `retention.keep_newest` | The number of the newest ratings that each destination keeps when the `retention` switch of the destination is on. | |
 | `write_adapters` | The destinations that core writes each submission to. The destinations are independent: core logs a failure of one destination and continues with the other destinations. If no destination accepts the submission, the request fails with `503`. Each adapter makes a different record, as the top of each file in [`modules/write/adapters/`](./modules/write/adapters/) tells. | |
+| `write_adapters.<name>.enabled` | Switches the destination on or off. For a destination that is on but has no values, see [Env](#env-the-secrets-core-reads). | |
 | `write_adapters.app_be_psql` and `write_adapters.custom_psql` | Each adapter makes one table row. | |
 | `write_adapters.app_be_dynatrace`, `write_adapters.custom_dynatrace` and `write_adapters.bluebox` | Each adapter makes one OTLP log line. | |
 | `write_adapters.phoenix` | The adapter makes one span. | |
 | `write_adapters.<name>.retention` | `app_be_psql`, `custom_psql` and `phoenix` each have a `retention` switch (see `retention`). With the switch on, `phoenix` deletes each old trace in its project. Thus, give RateXp a Phoenix project of its own. The OTLP destinations never delete. | |
+| `write_adapters.<name>.*_env` | The env var that holds one value of the destination: a DSN, a tenant URL, an endpoint, a token, an API key or a project name (for example `token_env: DT_ACCESS_TOKEN`). `app_be_psql` has no `*_env` key, because `app_be_psql` writes to `DATABASE_URL` (see [Env](#env-the-secrets-core-reads)). | |
 
 - **`default_survey_eval`, Eval file:** Each file in `evals/` is one eval. The file name is the
   name of the eval. The plugins send the name with each rating.

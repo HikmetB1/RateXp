@@ -134,41 +134,25 @@ After you change a value:
 
 Each part:
 
-- **Redaction:**
-  - `redaction.enabled` in `core/config.yaml` switches redaction on or off.
-  - `redaction_provider` in `terraform.tfvars` selects the provider. `redaction_provider` wins
-    over `redaction.provider` in `core/config.yaml`.
-  - For the `azure` provider, put the output of `terraform output -raw language_endpoint` in
-    `redaction.azure_endpoint` in `core/config.yaml`.
-- **Labeling and SDK replies:**
-  - `enable_labeling` gives core the endpoint of the AI model.
-  - `labeling.enabled` in `core/config.yaml` switches labeling on. `sdk.enabled` switches on
-    the replies to the SDK rating question.
-  - `model.deployment` in `core/config.yaml` must be the same as `labeling_model`.
-- **Destinations (Dynatrace, Phoenix, Bluebox):**
-  - `write_adapters.<name>.enabled` in `core/config.yaml` switches each destination on.
-  - The `dynatrace_*`, `phoenix_*` and `bluebox_*` values give each destination its endpoint
-    and its token.
-  - If a destination is on but has no values, core skips the destination and writes a log
-    entry.
-  - For the list of write adapters, see
-    [Destinations](#destinations-where-core-writes-the-feedback).
-- **Retention:**
-  - **Count:** `retention.keep_newest` in `core/config.yaml` sets how many of the newest ratings
-    stay.
-  - **Switch:** `app_be_psql`, `custom_psql` and `phoenix` each have a `retention` switch in
-    `core/config.yaml`.
-  - **Deletion:** the `retention` Function deletes the older ratings and conversations
-    permanently, one time each hour. The image of the `retention` Function contains the same
-    `core/config.yaml`.
-  - **Dynatrace and Bluebox:** core never deletes from Dynatrace or Bluebox.
-- **Read source of the app:**
-  - `read_adapters` in `app/ratexp/config.yaml` selects the one read source.
-  - `dynatrace_query_url` and the Dynatrace token give only the credentials of the read source.
-- **After a change:**
-  - **In `terraform.tfvars`:** Run `terraform apply` again.
-  - **In a `config.yaml`:** The image contains the `config.yaml` file. Build and push the image
-    again (step 2). Then stop and start the web app (step 4).
+| Part | `terraform.tfvars` | `config.yaml` |
+|---|---|---|
+| Redaction | `redaction_provider` selects the provider. `redaction_provider` wins over `redaction.provider` in `core/config.yaml`. | `redaction.enabled` in `core/config.yaml` switches redaction on or off. For the `azure` provider, put the output of `terraform output -raw language_endpoint` in `redaction.azure_endpoint` in `core/config.yaml`. |
+| Labeling and SDK replies | `enable_labeling` gives core the endpoint of the AI model. | `labeling.enabled` in `core/config.yaml` switches labeling on. `sdk.enabled` switches on the replies to the SDK rating question. `model.deployment` in `core/config.yaml` must be the same as `labeling_model`. |
+| Destinations (Dynatrace, Phoenix, Bluebox) | The `dynatrace_*`, `phoenix_*` and `bluebox_*` values give each destination its endpoint and its token. | `write_adapters.<name>.enabled` in `core/config.yaml` switches each destination on. |
+| Retention | | `retention.keep_newest` in `core/config.yaml` sets how many of the newest ratings stay. `app_be_psql`, `custom_psql` and `phoenix` each have a `retention` switch in `core/config.yaml`. |
+| Read source of the app | `dynatrace_query_url` and the Dynatrace token give only the credentials of the read source. | `read_adapters` in `app/ratexp/config.yaml` selects the one read source. |
+
+- **Destinations, No values:** If a destination is on but has no values, core skips the
+  destination and writes a log entry.
+- **Destinations, Write adapters:** For the list of write adapters, see
+  [Destinations](#destinations-where-core-writes-the-feedback).
+- **Retention, Deletion:** The `retention` Function deletes the older ratings and conversations
+  permanently, one time each hour. The image of the `retention` Function contains the same
+  `core/config.yaml`.
+- **Retention, Dynatrace and Bluebox:** core never deletes from Dynatrace or Bluebox.
+- **After a change in `terraform.tfvars`:** Run `terraform apply` again.
+- **After a change in a `config.yaml`:** The image contains the `config.yaml` file. Build and
+  push the image again (step 2). Then stop and start the web app (step 4).
 
 ### Dev environment: test a change before prod
 
