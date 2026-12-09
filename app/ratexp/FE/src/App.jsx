@@ -29,22 +29,28 @@ const INSTALL_GUIDES = {
   claude: {
     name: 'Claude Code',
     plugin: {
-      all: `1. Type this command in the terminal.
+      all: `1. Install the plugin:
 
    \`\`\`bash
    claude plugin install ratexp --marketplace ${CLAUDE_MARKETPLACE_URL}
    \`\`\`
 
-2. Start Claude Code: \`/ratexp:rate\` works. If Claude Code is open, type
-   \`/reload-plugins\` in it.`,
-      repo: `1. Type this command in the terminal, in the folder of the repository.
+2. Start Claude Code:
+
+   \`\`\`bash
+   /ratexp:rate
+   \`\`\``,
+      repo: `1. Install the plugin, in the folder of the repository:
 
    \`\`\`bash
    claude plugin install ratexp --marketplace ${CLAUDE_MARKETPLACE_URL} --scope local
    \`\`\`
 
-2. Start Claude Code: \`/ratexp:rate\` works. If Claude Code is open, type
-   \`/reload-plugins\` in it.`,
+2. Start Claude Code:
+
+   \`\`\`bash
+   /ratexp:rate
+   \`\`\``,
     },
     run: `1. Start a Claude Code session and work as usual.
 2. Type \`/ratexp:rate\`. A panel opens: pick what to rate (this session, the last skill or
@@ -54,7 +60,7 @@ const INSTALL_GUIDES = {
   cursor: {
     name: 'the Cursor CLI',
     plugin: {
-      all: `1. Add the RateXp marketplace in the terminal:
+      all: `1. Add the RateXp marketplace:
 
    \`\`\`bash
    agent plugin marketplace add https://github.com/${RATEXP_REPO}
@@ -62,9 +68,12 @@ const INSTALL_GUIDES = {
 
 2. Start the Cursor CLI with \`agent\` and type \`/plugin\`. Press → to open Marketplace,
    type \`ratexp\`, press Enter, then pick "Install for you".
-3. Restart the Cursor CLI. Then \`/ratexp:rate\` works, and the survey every 5 turns starts
-   from your next Cursor CLI session.`,
-      repo: `1. Add the RateXp marketplace in the terminal:
+3. Restart the Cursor CLI:
+
+   \`\`\`bash
+   /ratexp:rate
+   \`\`\``,
+      repo: `1. Add the RateXp marketplace:
 
    \`\`\`bash
    agent plugin marketplace add https://github.com/${RATEXP_REPO}
@@ -73,8 +82,11 @@ const INSTALL_GUIDES = {
 2. Start the Cursor CLI with \`agent\` and type \`/plugin\`. Press → to open Marketplace,
    type \`ratexp\`, press Enter, then pick "Install for all collaborators on this repository"
    (shared with everyone on the repository).
-3. Restart the Cursor CLI. Then \`/ratexp:rate\` works, and the survey every 5 turns starts
-   from your next Cursor CLI session.`,
+3. Restart the Cursor CLI:
+
+   \`\`\`bash
+   /ratexp:rate
+   \`\`\``,
     },
     run: `1. Start the Cursor CLI and work as usual.
 2. Type \`/ratexp:rate\`. The agent asks in one menu: what to rate, the evals, whether to

@@ -1,7 +1,7 @@
 # SDK: qualify your agent with human evals
 
 - [How the SDK works](#how-the-sdk-works-ask-where-the-run-happened)
-- [Quick start](#agent-developers-bundle-the-ratexp-sdk-with-the-agent)
+- [Quick start](#quick-start-bundle-the-sdk-with-your-agent)
 - [The calls](#the-calls-what-each-call-does)
 - [The reply](#the-reply-any-of-the-evals-in-the-persons-own-words)
 - [The messages](#the-messages-the-shapes-core-reads)
@@ -38,14 +38,17 @@ in the same place where the run happened. The person does not open a new page.
   question), the SDK stores nothing and returns nothing. Your agent then handles the reply as
   usual.
 
-<!-- shared ../README.md sdk-quick-start -->
-## Agent developers: bundle the RateXp SDK with the agent
+## Quick start: bundle the SDK with your agent
 
-See [Agent developers](../README.md#agent-developers-bundle-the-ratexp-sdk-with-the-agent) in
-the README.
+<!-- shared ../README.md sdk-quick-start -->
+See [Agent developers](../README.md#or-agent-developers-bundle-the-ratexp-sdk-with-the-agent)
+in the README.
 <!-- /shared -->
 
-- **Ship it with your agent:** Put `ratexp` in the dependencies of your agent, for example
+- **The code of the agent:** In the quick start, `post_comment`, `reply_text` and `messages`
+  (in TypeScript, `postComment`, `replyText` and `messages`) stand for the code that your
+  agent already has.
+- **Bundle the SDK with your agent:** Put `ratexp` in the dependencies of your agent, for example
   `ratexp==0.1.0` in `requirements.txt`, or `"@ratexp/ratexp": "0.1.0"` in `package.json`.
 - **Python:** Python 3.9 or later. No dependencies.
 - **TypeScript:** Node.js 20 or later, or any other runtime with `fetch`. An ES module with

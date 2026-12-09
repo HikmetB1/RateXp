@@ -7,9 +7,9 @@ See [How RateXp works](../README.md#how-ratexp-works-from-hook-to-destination) i
 <!-- /shared -->
 
 <!-- shared ../README.md quick-start -->
-## Quick start: install RateXp
+## Quick start
 
-See [Quick start](../README.md#quick-start-install-ratexp) in the README.
+See [Quick start](../README.md#quick-start) in the README.
 <!-- /shared -->
 
 ## Layout: what this folder holds

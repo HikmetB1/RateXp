@@ -4,10 +4,9 @@ The quick start lives once, in the root README, between <!-- shared:start sdk-qu
 and <!-- shared:end sdk-quick-start -->. Each of its code blocks for one language sits under a
 **Python:** or a **TypeScript:** tab label. PyPI and npm show a package's README.md as it is,
 with no includes, so each package README holds a copy of the quick start between
-<!-- quick-start:start --> and <!-- quick-start:end -->: the text, and the code blocks and the
-list items (like "- **Python:** ...") of its own language, without the heading and without
-those of the other languages. Relative links
-point to the repo on GitHub. This script writes that copy.
+<!-- quick-start:start --> and <!-- quick-start:end -->: the text and the code blocks of its own
+language, without those of the other languages. Relative links point to the repo on GitHub.
+This script writes that copy.
 
     python3 core/sdk/base/copy_readme_quick_start.py           # write the copies
     python3 core/sdk/base/copy_readme_quick_start.py --check   # fail when a copy is stale
@@ -36,11 +35,8 @@ TARGETS = {
     "TypeScript": SDK / "typescript" / "README.md",
 }
 TAB_LABEL = re.compile(r"^[ ]*\*\*(?P<label>[^*]+):\*\*[ ]*$")
-# A list item for one language, for example "  - **Python:** `post_comment`".
-LANGUAGE_ITEM = re.compile(r"^[ ]*- \*\*(?P<label>[^*]+):\*\* ")
 TABS = re.compile(r"^[ ]*<!-- tabs -->[ ]*$")
 FENCE = re.compile(r"^[ ]*```")
-HEADING = re.compile(r"^#{1,6} ")
 # A relative link target: no scheme, not root-absolute.
 RELATIVE_LINK = re.compile(r"\]\((?![a-z]+:|/)(?:\./)?([^)#\s]*)(#[^)\s]*)?\)")
 COPY = re.compile(
@@ -54,8 +50,7 @@ def _absolute(match: re.Match) -> str:
 
 
 def quick_start_for(readme: str, label: str) -> str:
-    """The quick start, with only the code blocks and the list items of `label`, and links
-    made absolute."""
+    """The quick start, with only the code blocks of `label`, and links made absolute."""
     section = SECTION.search(readme)
     if not section:
         raise SystemExit(f"{SOURCE}: no <!-- shared:start sdk-quick-start --> section")
@@ -67,18 +62,15 @@ def quick_start_for(readme: str, label: str) -> str:
             if skipping:
                 skipping = in_code  # the closing fence ends the other language's block
                 continue
-        elif skipping or (not in_code and (TABS.match(line) or HEADING.match(line))):
+        elif skipping or (not in_code and TABS.match(line)):
             continue
         elif not in_code and (tab := TAB_LABEL.match(line)):
             skipping = tab["label"] != label
             continue
-        elif not in_code and (item := LANGUAGE_ITEM.match(line)):
-            if item["label"] in TARGETS and item["label"] != label:
-                continue
         if not in_code:
             line = RELATIVE_LINK.sub(_absolute, line)
         kept.append(line.rstrip())
-    # One blank line where a removed tab or heading left several.
+    # One blank line where a removed tab left several.
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip("\n")
     if "```" not in text:
         raise SystemExit(f"{SOURCE}: the SDK quick start has no **{label}:** code block")

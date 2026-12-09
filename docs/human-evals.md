@@ -28,7 +28,7 @@ deploy your own copy of RateXp. See [Custom deploy](./custom-deploy.md). And fol
    /ratexp:rate
    ```
 
-   See [How to give a rating](../README.md#how-to-give-a-rating-the-command-and-the-survey).
+   See [What does a human eval include?](../README.md#what-does-a-human-eval-include).
 
 - **After a change to an eval:** Build and deploy core again (steps 2 and 4 of
   [Custom deploy](./custom-deploy.md#steps-deploy-ratexp-to-azure)). Each user gets the

@@ -94,7 +94,7 @@ not keep a database password anywhere.
    ```
 
 5. **Send the ratings to your own core.** Install the RateXp plugin as
-   [Quick start](../README.md#quick-start-install-ratexp) tells. The plugin sends to the hosted
+   [Quick start](../README.md#quick-start) tells. The plugin sends to the hosted
    core. To send to your own core, add this line to your shell profile, such as `~/.bashrc` or
    `~/.zshrc`. Then start the coding agent again:
 

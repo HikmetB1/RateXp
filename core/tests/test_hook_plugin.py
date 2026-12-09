@@ -468,7 +468,7 @@ def test_the_claude_skill_sends_cursor_users_to_the_cursor_plugin():
     plugin's skill on /rate. The Claude plugin has no Cursor part, so its skill tells a
     Cursor user where the Cursor plugin is, rather than promising a survey."""
     text = (CLAUDE_PLUGIN / "skills/rate/SKILL.md").read_text(encoding="utf-8")
-    assert "https://github.com/HikmetB1/RateXp#quick-start-install-ratexp" in text
+    assert "https://github.com/HikmetB1/RateXp#quick-start" in text
 
 
 def test_the_cursor_skill_names_the_script_from_its_own_folder():

@@ -13,7 +13,8 @@
 
 <p align="center">
   <a href="#intro">Intro</a> ·
-  <a href="#quick-start-install-ratexp">Quick start</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#what-does-a-human-eval-include">What a human eval includes</a> ·
   <a href="#showcases-ratexp-in-action">Showcases</a> ·
   <a href="#available-human-evals-the-question-of-each-eval">Available human evals</a> ·
   <a href="#how-ratexp-works-from-hook-to-destination">How RateXp works</a> ·
@@ -26,15 +27,9 @@
 </p>
 
 <a id="intro"></a>
-**The problem:**
-- In benchmarks and automated evals, a machine is the judge: tests or an AI model score the
-  agentic experience. In a real session, the human end user is the judge: really satisfied or
-  not.
-- The human end user who worked with the agent is seldom asked how the experience felt, so the
-  people who can fix the agent or the skill do not know if a session was productive or wasted
-  time.
-- The human end user often has no meaningful way to describe their pain in their own words to
-  the people who can improve the offered agentic solution.
+**The problem:** In benchmarks and automated evals, a machine is the judge, but in a real
+session, the human end user is the judge, who often has no meaningful way to describe their
+pain.
 
 **How RateXp solves the problem:**
 - **The concept, human evals:** RateXp collects human evals (human feedback) on the agentic
@@ -47,43 +42,30 @@
   [Redaction](#feature-redaction).
 
 **Who RateXp is for:**
-- **A company that rolls out a coding agent from a vendor to its employees:**
-  - The company gets feedback from real users on real sessions.
-  - The company sees the types of work that the employees do with the coding agent, where
-    the employees get good or bad results, and what the employees praise or complain about.
-    See [Labels](#feature-labels).
-  - Thus, the company trains the employees where necessary, and tells the vendor what to
-    improve.
-- **A human end user of a coding agent, a skill or an agentic experience:**
-  - The human end user tells in seconds what worked and what did not, in the whole session or
-    in one run of a skill. See [Session rating](#feature-session-rating) and
-    [Skill rating](#feature-skill-rating).
-  - The admin or the vendor of the coding agent, or the author of the skill, hears from the
-    human end user.
-- **Agent developers:**
-  - The agent developer sees how people rate the agent in real work, not only in the tests of
-    the agent developer.
-- **Skill authors:**
-  - The skill author sees how people rate the skill in real work, not only in the tests of
-    the skill author.
+- **Companies:** A company that rolls out a coding agent from a vendor to its employees, and
+  wants to understand the experience of the employees: their satisfaction, the time they save
+  and other factors.
+- **Human end users:** A person who works with a coding agent, a skill or an agentic solution,
+  and wants to tell in seconds what worked and what did not.
+- **Agent developers:** A developer who builds an agent and wants to stay close to the users
+  of the agent: how people rate the agent in real work, not only in tests.
+- **Skill authors:** A skill author who wants to stay close to the users of the skill: how
+  people rate the skill in real work, not only in tests.
 
 **Easy to adopt:** Each end user of a coding agent installs the RateXp plugin one time. OR the
 developer bundles the RateXp SDK with their own agent one time. See
-[Quick start](#quick-start-install-ratexp).
+[Quick start](#quick-start).
 
 <!-- shared:start quick-start -->
-## Quick start: install RateXp
+## Quick start
 
-### Agentic solution end users: install the RateXp plugin into their coding agent
+### <strong style="color: #0f9b67">Either</strong> agentic solution end users install the RateXp plugin into their coding agent
 
-The admin or the vendor of a coding agent, or the author of a skill, asks the users to
-install RateXp. A user can also install RateXp alone. Each user installs the RateXp plugin
-one time, with the steps for their coding agent.
+<!-- tab -->
 
 **Claude Code:**
 
-1. **Install the plugin:** Type one of these commands in the terminal. For one repository,
-   type the command in the folder of the repository.
+1. **Install the plugin:**
 
    <!-- tabs -->
    **All your projects:**
@@ -95,15 +77,21 @@ one time, with the steps for their coding agent.
    **One repository:**
 
    ```bash
+   # In the folder of the repository:
    claude plugin install ratexp --marketplace https://raw.githubusercontent.com/HikmetB1/RateXp/main/.claude-plugin/marketplace.json --scope local
    ```
 
-2. **Start Claude Code:** `/ratexp:rate` works. If Claude Code is open, type
-   `/reload-plugins` in Claude Code.
+2. **Start Claude Code:**
+
+   ```bash title="Claude Code"
+   /ratexp:rate
+   ```
+
+<!-- tab -->
 
 **Cursor CLI:**
 
-1. **Add the RateXp marketplace:** Type this command in the terminal:
+1. **Add the RateXp marketplace:**
 
    ```bash
    agent plugin marketplace add https://github.com/HikmetB1/RateXp
@@ -122,63 +110,33 @@ one time, with the steps for their coding agent.
    Pick **Install for all collaborators on this repository** (shared with everyone on the
    repository).
 
-3. **Restart the Cursor CLI:** Exit the Cursor CLI and start the Cursor CLI again. Then
-   `/ratexp:rate` works. The survey every 5 turns starts from your next Cursor CLI session.
+3. **Restart the Cursor CLI:**
 
-**After the install:**
+   ```bash title="Cursor CLI"
+   /ratexp:rate
+   ```
 
-- **Rate:** Type `/ratexp:rate`. See
-  [How to give a rating](#how-to-give-a-rating-the-command-and-the-survey).
+<!-- tab -->
+
+**Side notes:**
+
 - **Cursor hooks file:** The plugin changes `~/.cursor/hooks.json` and keeps a copy of your
   old file as `~/.cursor/hooks.json.ratexp-backup`.
 - **Updates:** When a newer version of the plugin is available, RateXp shows a message that
   tells how to update.
-
-#### How to give a rating: the command and the survey
-
-Type this command in the coding agent:
-
-```bash title="Coding agent session"
-/ratexp:rate
-```
-
-The survey then asks these questions:
-
-- **Eval what:** The whole session, the most recent run of the last skill that ran, or
-  both. See [Session rating](#feature-session-rating) and [Skill rating](#feature-skill-rating).
-- **Evals:** True or False for each eval that you want to rate. The survey shows what True and
-  what False mean for each eval. RateXp skips an eval that has no True or False. See
-  [Human evals](#feature-human-evals).
-- **Store trajectory:** Yes or no. With yes, RateXp stores the conversation of each rating.
-- **Comment:** One optional comment. RateXp stores the comment with each rating.
-
-RateXp then stores one rating for each eval that you rated, for each part that you rated.
-
-- **Claude Code:** The survey is a RateXp panel, with the tabs **Eval what**, **Evals**,
-  **Store** and **Comment**, and the buttons **Send** and **Skip**. The up and down arrows,
-  Enter, the keys 1 to 4 and the mouse work in the panel. Past the last choice of a tab, the
-  down arrow goes to the next tab. With nothing ticked under **Eval what**, the other tabs
-  and **Send** are struck through, and the down arrow goes to **Skip**. A new prompt closes a
-  survey that you did not send. The panel needs Claude Code v2.1.287 or
-  later with mods on. Without a panel, Claude Code asks the default eval about the whole
-  session.
-- **Cursor CLI:** The agent asks the same questions in one question menu. The Cursor CLI
-  also accepts `/ratexp` in place of `/ratexp:rate`.
 - <strong style="color: #e23a2e">Oh yes, it is annoying to always be asked for a rating.</strong>
   <strong style="color: #0f9b67">We solved the problem 😉 with the `RATEXP_EVERY` parameter.</strong>
-   See
-  [Session rating](#feature-session-rating).
-- **Consent:** RateXp stores a conversation only with consent, and redacts each stored
-  conversation. See
-  [Transcripts](#feature-transcripts) and [Redaction](#feature-redaction).
+  See [Session rating](#feature-session-rating).
+
+<!-- /tabs -->
+
+### <strong style="color: #0f9b67">Or</strong> agent developers bundle the RateXp SDK with the agent
 
 <!-- shared:start sdk-quick-start -->
-### Agent developers: bundle the RateXp SDK with the agent
-
 A developer builds their own agent or agentic app, for example, a chatbot, a pull request
-review agent, an agent that summarizes Jira tickets, etc. The developer ships the agent with
-the RateXp SDK. At the end of a run, the agent asks its users the human evals where the run
-happened, and the users answer in their own words.
+review agent, an agent that summarizes Jira tickets, etc. The developer bundles their agent
+with the RateXp SDK. At the end of a run, the agent asks its users the human evals where the
+run happened, and the users answer in their own words.
 
 1. **Install the SDK:** Type the command, or add the package to the dependencies of the
    agent (`requirements.txt` or `package.json`).
@@ -232,12 +190,6 @@ happened, and the users answer in their own words.
      // The reply answers no eval: handle the reply as usual.
    }
    ```
-
-- **The code of the agent:** These names stand for the code that the agent already has:
-  - **Python:** `post_comment`, `reply_text` and `messages`.
-  - **TypeScript:** `postComment`, `replyText` and `messages`.
-- **The reply:** RateXp stores one rating for each eval that the person answered. RateXp
-  stores the messages only when the person says so.
 <!-- shared:end sdk-quick-start -->
 
 - **Where the ratings go:** The SDK sends the ratings to the hosted RateXp core, for a trial.
@@ -246,6 +198,18 @@ happened, and the users answer in their own words.
 - **More:** See [SDK](./docs/sdk.md).
 
 <!-- shared:end quick-start -->
+
+## What does a human eval include?
+
+When a user runs RateXp, a human eval includes these parts. All parts are opt-in.
+
+- **Eval what:** The whole session, the most recent run of the last skill that ran, or both.
+  See [Session rating](#feature-session-rating) and [Skill rating](#feature-skill-rating).
+- **Eval values:** True or False. The user sees the human evals that the admin enabled. See
+  [Human evals](#feature-human-evals).
+- **Store trajectory:** Yes or no. See [Transcripts](#feature-transcripts) and
+  [Redaction](#feature-redaction).
+- **Comment:** One free-text comment. RateXp stores the comment with each rating.
 
 ## Showcases: RateXp in action
 
@@ -341,16 +305,16 @@ sequenceDiagram
 ## Features: what you get
 1. <a id="feature-install"></a>**Install:** Install the RateXp plugin one time, in Claude Code
    or in the Cursor CLI, for all of your projects or for one project. See
-   [Quick start](#quick-start-install-ratexp).
+   [Quick start](#quick-start).
 2. <a id="feature-session-rating"></a>**Session rating:** A session rating covers all the
    work in the session up to now. RateXp asks when the user types `/ratexp:rate`, and also
    every `RATEXP_EVERY` turns. Without `RATEXP_EVERY`, the number of turns is the number that
    core sets: 5. To change the number of turns, set `RATEXP_EVERY`. See
-   [How to give a rating](#how-to-give-a-rating-the-command-and-the-survey).
+   [What does a human eval include?](#what-does-a-human-eval-include).
 3. <a id="feature-skill-rating"></a>**Skill rating:** A skill rating covers only the most
    recent run of the last skill that ran. The user selects the skill in the survey, alone or
    with the session. See
-   [How to give a rating](#how-to-give-a-rating-the-command-and-the-survey).
+   [What does a human eval include?](#what-does-a-human-eval-include).
 4. <a id="feature-human-evals"></a>**Human evals:** Each rating answers one eval, a survey with
    its own question. The user answers as many evals as the user wants in one survey. Where
    Claude Code has no rating panel, RateXp asks the default eval, `human-satisfaction`.

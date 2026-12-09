@@ -19,7 +19,7 @@ docs-server/
 ├── add_repo_pages.py             the MkDocs hook that adds the pages and the images from the repo root
 ├── outline_page_sections.py      the MkDocs hook that puts each ## section of a page in a box
 ├── list_page_sections_in_nav.py  the MkDocs hook that shows a page in the sidebar as a group of its ## sections
-├── tab_code_blocks.py            the MkDocs hook that shows the code blocks below <!-- tabs --> as tabs
+├── tab_code_blocks.py            the MkDocs hook that shows the blocks below <!-- tabs --> and <!-- tab --> as tabs
 └── theme/                        the stylesheet of the site: the colours of the RateXp app and the boxes
 ```
 
@@ -79,6 +79,10 @@ core serves its own copy of the docs site at `/guide/`:
 - **`hooks`, Tabs in a step:** Indent the tabs to the text of a numbered step. The numbered list
   then continues after the box. Tabs that are not indented end the list, and the next step
   starts again at 1.
+- **`hooks`, Tabs of several blocks:** For a tab that holds more than one block, for example
+  numbered steps, put `<!-- tab -->` on the line above the label line of each tab. Put
+  `<!-- /tabs -->` on the line after the last block of the last tab. A tab can hold
+  `<!-- tabs -->` boxes.
 - **`hooks`, Shared sections:** `include_shared_sections.py` shows one section on more than one
   page, and the text of the section stays in one file only. Mark the section in its own page:
   `<!-- shared:start destinations -->` above the heading, and
@@ -87,6 +91,9 @@ core serves its own copy of the docs site at `/guide/`:
   the file of the section, and the name of the section), the heading of the section, a "See"
   link to the section, and the line `<!-- /shared -->`. GitHub shows the stand-in. The site
   shows the section in place of the stand-in.
+- **`hooks`, Section without a heading:** A section can start below its heading, for example
+  `sdk-quick-start`. The stand-in then has no heading, and the page keeps its own heading
+  above the stand-in.
 - **`hooks`, Links and headings:** In the section, the hook changes each relative link so that
   it works from the page that shows the section. The top heading of the section gets the level
   of the heading in the stand-in, and the other headings move by the same number of levels.
@@ -117,6 +124,9 @@ uv sync && uv run mkdocs build --strict
   a missing page or to a missing `#anchor`.
 - **Tabs:** A `<!-- tabs -->` line without two or more labelled blocks below the line makes
   the build fail.
+- **Tabs of several blocks:** A `<!-- tab -->` line makes the build fail when no label line
+  follows the line, when no `<!-- /tabs -->` line comes after the last tab, or when the box
+  has only one tab.
 - **Shared sections:** A `<!-- shared -->` line makes the build fail when the line has no
   `<!-- /shared -->` line below it, when the file is missing, or when the file has no
   `shared:start` and `shared:end` lines with the name of the section.

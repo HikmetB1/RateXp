@@ -2,9 +2,9 @@
 
 <!-- quick-start:start: copied from the root README.md by ../base/copy_readme_quick_start.py; edit it there -->
 A developer builds their own agent or agentic app, for example, a chatbot, a pull request
-review agent, an agent that summarizes Jira tickets, etc. The developer ships the agent with
-the RateXp SDK. At the end of a run, the agent asks its users the human evals where the run
-happened, and the users answer in their own words.
+review agent, an agent that summarizes Jira tickets, etc. The developer bundles their agent
+with the RateXp SDK. At the end of a run, the agent asks its users the human evals where the
+run happened, and the users answer in their own words.
 
 1. **Install the SDK:** Type the command, or add the package to the dependencies of the
    agent (`requirements.txt` or `package.json`).
@@ -29,11 +29,6 @@ happened, and the users answer in their own words.
    if rating is None:
        ...  # The reply answers no eval: handle the reply as usual.
    ```
-
-- **The code of the agent:** These names stand for the code that the agent already has:
-  - **Python:** `post_comment`, `reply_text` and `messages`.
-- **The reply:** RateXp stores one rating for each eval that the person answered. RateXp
-  stores the messages only when the person says so.
 <!-- quick-start:end -->
 
 - **Guide:** [SDK: qualify your agent with human evals](https://ratexp-core.azurewebsites.net/guide/docs/sdk/).

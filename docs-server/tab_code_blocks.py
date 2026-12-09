@@ -6,10 +6,16 @@ GitHub hides, on the line above the first label. On the site the labelled blocks
 box: the first block's title bar (code only), a row of tabs under it, and the block of the
 open tab. theme/ratexp.css draws the box; the tabs are radio buttons, so they work without
 JavaScript, and Material's copy button copies the open tab only.
+
+A tab that holds more than one block - numbered steps with their own code blocks and tabs -
+starts with `<!-- tab -->` above its bold label line instead, and `<!-- /tabs -->` follows
+the last tab. On the site those tabs become one box too, with each tab's blocks under the
+labels.
 """
 
 from __future__ import annotations
 
+import itertools
 import re
 
 from mkdocs.config.defaults import MkDocsConfig
@@ -28,6 +34,10 @@ TAB = re.compile(
     r"|(?P<steps><(?:ol|ul)>.*?</(?:ol|ul)>|<p>.*?</p>))",
     re.S,
 )
+# Tabs of whole blocks: `<!-- tab -->` above each label line, `<!-- /tabs -->` after the last.
+BLOCK_TAB = "<!-- tab -->"
+BLOCK_TABS = re.compile(r"<!-- tab -->(?P<tabs>.*?)<!-- /tabs -->", re.S)
+BLOCK_TAB_LABEL = re.compile(r"\s*<p><strong>(?P<label>[^<]+):</strong></p>")
 
 
 def make_tabbed_box(tabs: list[re.Match], group: int) -> str:
@@ -48,7 +58,30 @@ def make_tabbed_box(tabs: list[re.Match], group: int) -> str:
     return "".join([*parts, "</div>"])
 
 
-def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -> str:
+def make_block_tabbed_box(match: re.Match, group: int, page: Page) -> str:
+    """One box holding the tabs between `<!-- tab -->` and `<!-- /tabs -->`; tab 1 is open.
+    Each tab's blocks sit in one div, right after the tab's radio button and label."""
+    tabs = match["tabs"].split(BLOCK_TAB)
+    labels = [BLOCK_TAB_LABEL.match(tab) for tab in tabs]
+    if len(tabs) < 2 or not all(labels):
+        raise PluginError(
+            f"{page.file.src_uri}: each {BLOCK_TAB} must stand right above a bold label line "
+            "such as **Claude Code:**, with two or more tabs before <!-- /tabs -->"
+        )
+    parts = ['<div class="code-tabs block-tabs">']
+    for number, (tab, label) in enumerate(zip(tabs, labels), 1):
+        tab_id = f"block-tabs-{group}-{number}"
+        checked = " checked" if number == 1 else ""
+        parts += [
+            f'<input type="radio" name="block-tabs-{group}" id="{tab_id}"{checked}>',
+            f'<label for="{tab_id}">{label["label"]}</label>',
+            f'<div class="block-tab">{tab[label.end():]}</div>',
+        ]
+    return "".join([*parts, "</div>"])
+
+
+def make_code_tabbed_boxes(html: str, page: Page) -> str:
+    """`html` with the labelled blocks after each `<!-- tabs -->` line as one box."""
     before, *groups = html.split(MARKER)
     out = [before]
     for group, text in enumerate(groups, 1):
@@ -64,3 +97,13 @@ def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -
             )
         out += [make_tabbed_box(tabs, group), text[end:]]
     return "".join(out)
+
+
+def on_page_content(html: str, page: Page, config: MkDocsConfig, files: Files) -> str:
+    # The `<!-- tabs -->` boxes first: they can sit inside a tab of a block tabs box.
+    html = make_code_tabbed_boxes(html, page)
+    groups = itertools.count(1)
+    html = BLOCK_TABS.sub(lambda match: make_block_tabbed_box(match, next(groups), page), html)
+    if BLOCK_TAB in html:
+        raise PluginError(f"{page.file.src_uri}: a {BLOCK_TAB} line has no <!-- /tabs --> after it")
+    return html

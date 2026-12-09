@@ -402,6 +402,27 @@
   display: block;
 }
 
+/* A box whose tabs each hold several blocks (`<!-- tab -->` in tab_code_blocks.py): the
+   frame of a code box and the same row of tabs, with the blocks of the open tab under the
+   labels. Code boxes and tabs inside a tab keep their own look. */
+.md-typeset .block-tabs {
+  margin: 1em 0;
+  border: 1px solid var(--box-line);
+  border-radius: 8px;
+}
+
+.md-typeset .block-tabs > .block-tab {
+  display: none;
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 0 1.2em;
+  border-top: 1px solid var(--box-line);
+}
+
+.md-typeset .block-tabs > input:checked + label + .block-tab {
+  display: block;
+}
+
 /* Tip and Note boxes, written in the pages as GitHub's > [!TIP] and > [!NOTE]: a coloured
    left edge, a tinted background, and a coloured title with its icon. */
 
