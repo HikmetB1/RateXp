@@ -59,7 +59,7 @@ developer bundles the RateXp SDK with their own agent one time. See
 <!-- shared:start quick-start -->
 ## Quick start
 
-### <strong style="color: #0f9b67">Either</strong> agentic solution end users install the RateXp plugin into their coding agent
+### <strong style="color: #0f9b67">Either</strong> coding agent end users install the RateXp plugin into their coding agent
 
 <!-- tab -->
 
@@ -231,7 +231,9 @@ When a user runs RateXp, a human eval includes these parts. All parts are opt-in
 
 ## Showcases: RateXp in action
 
-### Session: rate a whole session
+<!-- tab -->
+
+**Session: rate a whole coding agent session:**
 
 In this showcase, we see how in Claude Code, the user runs RateXp, selects the session, answers an eval and adds a comment.
 Then [the RateXp app](#the-ratexp-app-read-and-export-the-feedback) shows the rating.
@@ -240,7 +242,9 @@ Then [the RateXp app](#the-ratexp-app-read-and-export-the-feedback) shows the ra
   <img src="./assets/demo-session.gif" alt="RateXp demo - rating a whole Claude Code session and opening the rating on the dashboard" width="720">
 </p>
 
-### Skill: rate the run of one skill
+<!-- tab -->
+
+**Skill: rate the run of one skill:**
 
 In this showcase, we see how in Claude Code, the user runs RateXp after the `poem-creator` skill, selects the skill run,
 answers an eval and adds a comment. Then
@@ -249,6 +253,20 @@ answers an eval and adds a comment. Then
 <p align="center">
   <img src="./assets/demo-skill.gif" alt="RateXp demo - rating one run of the poem-creator skill and opening the rating on the dashboard" width="720">
 </p>
+
+<!-- tab -->
+
+**SDK: rate the run of your custom agent:**
+
+In this showcase, we see how a support chat with the RateXp SDK asks the customer the human evals when the chat ends.
+The customer answers in their own words and allows RateXp to store the chat. Then the RateXp
+Dynatrace app shows the two ratings and the chat.
+
+<p align="center">
+  <img src="./assets/demo-sdk.gif" alt="RateXp demo - a support chat asks the human evals with the RateXp SDK, and the RateXp Dynatrace app shows the two ratings and the chat" width="720">
+</p>
+
+<!-- /tabs -->
 
 <!-- shared:start available-human-evals -->
 ## Available human evals: the question of each eval
