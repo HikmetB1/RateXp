@@ -18,7 +18,7 @@
   <a href="#showcases-ratexp-in-action">Showcases</a> ·
   <a href="#available-human-evals-the-question-of-each-eval">Available human evals</a> ·
   <a href="#how-ratexp-works-from-hook-to-destination">How RateXp works</a> ·
-  <a href="#features-what-you-get">Features</a> ·
+  <a href="#features-what-ratexp-does">Features</a> ·
   <a href="#the-ratexp-dynatrace-app-read-and-export-the-feedback">RateXp Dynatrace app</a> ·
   <a href="#the-ratexp-app-read-and-export-the-feedback">RateXp app</a> ·
   <a href="#contact-how-to-reach-me">Contact</a> ·
@@ -128,7 +128,8 @@ developer bundles the RateXp SDK with their own agent one time. See
   tells how to update.
 - <strong style="color: #e23a2e">Oh yes, it is annoying to always be asked for a rating.</strong>
   <strong style="color: #0f9b67">We solved the problem 😉 with the `RATEXP_EVERY` parameter.</strong>
-  See [Session rating](#feature-session-rating).
+  `RATEXP_EVERY` on your machine sets the number of turns between two surveys. See
+  [Central settings](#feature-central-settings).
 
 <!-- /tabs -->
 
@@ -218,12 +219,8 @@ When a user runs RateXp, a human eval includes these parts. All parts are opt-in
 
 ### Session: rate a whole session
 
-1. The user types one prompt in a new Claude Code session.
-2. The user types `/ratexp:rate`.
-3. In the survey, the user selects the session, answers the `human-satisfaction` eval with
-   True, agrees to store the conversation and adds a comment.
-4. The dashboard shows the rating. The trajectory of the rating opens with the full
-   conversation.
+In this showcase, we see how in Claude Code, the user runs RateXp, selects the session, answers an eval and adds a comment.
+Then [the RateXp app](#the-ratexp-app-read-and-export-the-feedback) shows the rating.
 
 <p align="center">
   <img src="./assets/demo-session.gif" alt="RateXp demo - rating a whole Claude Code session and opening the rating on the dashboard" width="720">
@@ -231,11 +228,9 @@ When a user runs RateXp, a human eval includes these parts. All parts are opt-in
 
 ### Skill: rate the run of one skill
 
-1. The user runs the skill `/poem-creator` and selects a mood.
-2. The user types `/ratexp:rate`. In the survey, the user selects the last skill,
-   `poem-creator`, and answers the `human-satisfaction` eval.
-3. The dashboard shows a skill rating. The trajectory contains only the part of the
-   conversation that the skill ran.
+In this showcase, we see how in Claude Code, the user runs RateXp after the `poem-creator` skill, selects the skill run,
+answers an eval and adds a comment. Then
+[the RateXp app](#the-ratexp-app-read-and-export-the-feedback) shows the rating.
 
 <p align="center">
   <img src="./assets/demo-skill.gif" alt="RateXp demo - rating one run of the poem-creator skill and opening the rating on the dashboard" width="720">
@@ -252,6 +247,9 @@ The answer to each eval is **True** or **False**.
 | `human-task-success` | Did the agent actually solve what I wanted? |
 | `human-requirement-adherence` | Did it follow my instructions and constraints? |
 | `human-time-saved` | Did the agent actually make me faster? |
+
+You can easily add a new human eval or change an eval. See
+[Custom human evals](./docs/human-evals.md#custom-human-evals-copy-the-base-file).
 
 <!-- shared:end available-human-evals -->
 
@@ -272,9 +270,6 @@ The answer to each eval is **True** or **False**.
   of core. The hook script does not know which destinations core writes to.
 - **Settings from core:** At the start of each session, the hook script reads the evals, the
   default eval, the number of turns and the newest plugin version from `/hook-settings`.
-- **Cursor hooks file:** Cursor runs the stop hook of a plugin only when `~/.cursor/hooks.json`
-  also has a stop hook. If that file has no stop hook, the plugin adds a stop hook that does
-  nothing, and keeps a copy of the old file as `hooks.json.ratexp-backup`.
 - **Skill or session:** core does the same steps for a skill rating and for a session rating.
   Only the part of the conversation is different: the skill run, or the whole session.
 
@@ -305,62 +300,24 @@ sequenceDiagram
 
 <!-- shared:end how-ratexp-works -->
 
-## Features: what you get
-1. <a id="feature-install"></a>**Install:** Install the RateXp plugin one time, in Claude Code
-   or in the Cursor CLI, for all of your projects or for one project. See
-   [Quick start](#quick-start).
-2. <a id="feature-session-rating"></a>**Session rating:** A session rating covers all the
-   work in the session up to now. RateXp asks when the user types `/ratexp:rate`, and also
-   every `RATEXP_EVERY` turns. Without `RATEXP_EVERY`, the number of turns is the number that
-   core sets: 5. To change the number of turns, set `RATEXP_EVERY`. See
-   [What does a human eval include?](#what-does-a-human-eval-include).
-3. <a id="feature-skill-rating"></a>**Skill rating:** A skill rating covers only the most
-   recent run of the last skill that ran. The user selects the skill in the survey, alone or
-   with the session. See
-   [What does a human eval include?](#what-does-a-human-eval-include).
-4. <a id="feature-human-evals"></a>**Human evals:** Each rating answers one eval, a survey with
-   its own question. The user answers as many evals as the user wants in one survey. Where
-   Claude Code has no rating panel, RateXp asks the default eval, `human-satisfaction`.
-   See [Available human evals](#available-human-evals-the-question-of-each-eval). To change an
-   eval or to add a new eval, edit or add one short YAML file in [`core/evals/`](./core/evals/):
-   the question and the two answers. See
-   [Custom human evals](./docs/human-evals.md#custom-human-evals-copy-the-base-file).
-5. <a id="feature-central-settings"></a>**Central settings:** The admin of core sets the evals,
-   the default eval and the number of turns for all users of the plugin. Each user gets a
-   change at the start of the next session, with no new install. Each user can still change
-   two values: `RATEXP_EVERY` sets the number of turns, and `RATEXP_URL` sets the core that
-   gets the ratings.
-6. <a id="feature-comments"></a>**Comments:** The user selects the eval values, and can add one
-   optional comment. RateXp stores the comment with each rating of the survey.
-7. <a id="feature-transcripts"></a>**Transcripts:** RateXp stores the conversation of the rated
-   run only with the consent of the user. The conversation contains the messages, the
-   reasoning, the tool calls and the tool results, in a standard format (ATIF). The hook script
-   uploads the conversation directly from the machine of the user. See
-   [Redaction](#feature-redaction).
-8. <a id="feature-redaction"></a>**Redaction:** core masks the personal data before core stores
-   the data. A pluggable adapter masks the data: self-hosted Presidio or Azure AI Language. If
-   the adapter fails, core drops the data and does not store the data unmasked.
-9. <a id="feature-labels"></a>**Labels:** core assigns a label to each rating and stored conversation,
-   based on every label group. The admin defines the label groups and their possible values in
-   `core/config.yaml`. This lets you organize ratings and conversations into labeled groups.
-10. <a id="feature-write-adapters"></a>**Write adapters:** core writes each submission to each
-   write adapter that is on. The write adapters work independently: if one write adapter fails,
-   the other write adapters continue. See
-   [Destinations](#destinations-where-core-writes-the-feedback).
-11. <a id="feature-retention"></a>**Retention:** RateXp keeps only the newest ratings and
-   their conversations, and deletes the older data automatically. Thus, the storage stays small.
-   You set how many ratings stay.
-12. <a id="feature-dashboard"></a>**Dashboard:** The dashboard shows the feedback when the
-   feedback arrives. The dashboard has panels, a query box and a JSON export. See
-   [The RateXp app](#the-ratexp-app-read-and-export-the-feedback).
-13. <a id="feature-phone-view"></a>**Phone view:** The RateXp app has a dynamic UI that fits
-   the screen when you view the results.
-14. <a id="feature-sdk"></a>**SDK: qualify your agent with human evals:** Install the RateXp
-   SDK in your own agent (for example, a chatbot, a pull request review agent, an agent that
-   summarizes Jira tickets, etc.) with `pip install ratexp` or
-   `npm install @ratexp/ratexp`. At the end of a run, the agent asks its users the human evals
-   where the run happened. They answer in their own words, and you see what your agent does
-   well and what to improve. See [SDK](./docs/sdk.md).
+## Features: what RateXp does
+
+| Feature | Description |
+|---|---|
+| <a id="feature-coding-agents"></a>**Support for multiple coding agents** | RateXp supports Claude Code and the Cursor CLI. |
+| <a id="feature-session-rating"></a>**Session rating** | The end user gives a human eval on the whole session. See [Available human evals](#available-human-evals-the-question-of-each-eval), [What does a human eval include?](#what-does-a-human-eval-include) and [Quick start](#quick-start). |
+| <a id="feature-skill-rating"></a>**Skill rating** | The end user gives a human eval on the most recent run of the last skill that ran. See [Available human evals](#available-human-evals-the-question-of-each-eval), [What does a human eval include?](#what-does-a-human-eval-include) and [Quick start](#quick-start). |
+| <a id="feature-sdk"></a>**SDK: qualify your custom agent with human evals** | RateXp offers an SDK that you can bundle with your own agent. The SDK is on [PyPI](https://pypi.org/project/ratexp/) and [npm](https://www.npmjs.com/package/@ratexp/ratexp). At the end of a run, the agent asks its users the human evals where the run happened. The users answer in their own words, and you see what your agent does well and what to improve. See [SDK](./docs/sdk.md). |
+| <a id="feature-human-evals"></a>**Human evals** | RateXp comes with a set of human evals, and you can add your own human evals. See [Available human evals](#available-human-evals-the-question-of-each-eval) and [Custom human evals](./docs/human-evals.md#custom-human-evals-copy-the-base-file). |
+| <a id="feature-central-settings"></a>**Central settings** | The admin of core can easily update the settings of the whole solution, for example how often the human eval survey opens. |
+| <a id="feature-comments"></a>**Comments** | Next to the eval values, the user can add an optional comment that explains the eval values further. |
+| <a id="feature-transcripts"></a>**Transcripts** | RateXp stores the conversation of the rated run only with the consent of the user. The conversation contains the messages, the reasoning, the tool calls and the tool results, in a standard format (ATIF). The hook script uploads the conversation directly from the machine of the user. See [Redaction](#feature-redaction). |
+| <a id="feature-redaction"></a>**Redaction** | core masks the personal data before core stores the data. A pluggable adapter masks the data: self-hosted Presidio or Azure AI Language. If the adapter fails, core drops the data and does not store the data unmasked. |
+| <a id="feature-labels"></a>**Labels** | core assigns a label to each rating and stored conversation, based on every label group. The admin defines the label groups and their possible values in `core/config.yaml`. This lets you organize ratings and conversations into labeled groups. |
+| <a id="feature-write-adapters"></a>**Write adapters** | core writes each submission to each write adapter that is on. The write adapters work independently: if one write adapter fails, the other write adapters continue. See [Destinations](#destinations-where-core-writes-the-feedback). |
+| <a id="feature-retention"></a>**Retention** | RateXp keeps only the newest ratings and their conversations, and deletes the older data automatically. Thus, the storage stays small. You set how many ratings stay. |
+| <a id="feature-dashboard"></a>**Dashboard** | The dashboard shows the feedback when the feedback arrives. The dashboard has panels, a query box and a JSON export. See [The RateXp app](#the-ratexp-app-read-and-export-the-feedback). |
+| <a id="feature-phone-view"></a>**Phone view** | The RateXp app has a dynamic UI that fits the screen when you view the results. |
 
 <!-- shared:start destinations -->
 ## Destinations: where core writes the feedback
