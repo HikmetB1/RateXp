@@ -102,7 +102,7 @@ def test_no_core_answering_raises_a_rate_xp_error_with_status_0():
     port = server.server_port
     server.server_close()  # nothing listens on the port now
     with pytest.raises(RateXpError) as error:
-        RateXp(agent="acme-review-bot", core_url=f"http://127.0.0.1:{port}").rating_question()
+        RateXp(agent="pr-review-agent", core_url=f"http://127.0.0.1:{port}").rating_question()
     assert error.value.status == 0
 
 

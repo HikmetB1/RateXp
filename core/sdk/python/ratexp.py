@@ -14,7 +14,7 @@ Then your agent sends the reply to RateXp, with the chat history:
 
     from ratexp import RateXp
 
-    rx = RateXp(agent="acme-review-bot")
+    rx = RateXp(agent="pr-review-agent")
     post_comment(rx.rating_question())  # every eval of core, or rating_question([...])
     ...  # the person replies, for example "satisfied yes, store, great review"
     rating = rx.send_reply(reply_text, session_id="pr-42", messages=messages)

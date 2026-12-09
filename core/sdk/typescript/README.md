@@ -19,7 +19,7 @@ run happened, and the users answer in their own words.
    ```typescript
    import { RateXp } from "@ratexp/ratexp";
 
-   const rx = new RateXp({ agent: "acme-review-bot" });
+   const rx = new RateXp({ agent: "pr-review-agent" });
 
    // At the end of the run: post the question where the person is.
    await postComment(await rx.ratingQuestion());

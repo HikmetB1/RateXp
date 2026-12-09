@@ -88,7 +88,7 @@ The quick start above uses `rating_question` and `send_reply`. These are all the
 the SDK, and the arguments that the calls share:
 
 - **`RateXp(agent)`:** The name of your agent. The dashboards show the ratings under this
-  name. To show the model too, add the model as the second word: `acme-review-bot gpt-5`.
+  name. To show the model too, add the model as the second word: `pr-review-agent gpt-5`.
 - **`evals()`:** Returns the evals of core: the default eval, and each eval with its question
   and the meaning of its two answers. See
   [Available human evals](../README.md#available-human-evals-the-question-of-each-eval).

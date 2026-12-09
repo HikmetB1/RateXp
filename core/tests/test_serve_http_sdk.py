@@ -13,7 +13,7 @@ from load_config import DEFAULT_SURVEY_EVAL, EVALS
 from modules.rating_extraction.extract_ratings import ExtractedRatings, rating_question_text
 
 SDK_FILES = ("/sdk/python/ratexp.py", "/sdk/typescript/ratexp.ts")
-REPLY = {"agent": "acme-review-bot", "session_id": "pr-42", "request_id": "req-1"}
+REPLY = {"agent": "pr-review-agent", "session_id": "pr-42", "request_id": "req-1"}
 MESSAGES = [
     {"role": "user", "content": "Review PR #42"},
     {"role": "assistant", "content": "1 issue: SQL injection."},
@@ -107,7 +107,7 @@ def test_each_answered_eval_is_stored_as_its_own_rating_with_the_whole_reply(
             1,
             reply,
             "req-1:human-satisfaction",
-            "acme-review-bot",
+            "pr-review-agent",
             "pr-42",
             "review",
         ),
@@ -116,7 +116,7 @@ def test_each_answered_eval_is_stored_as_its_own_rating_with_the_whole_reply(
             2,
             reply,
             "req-1:human-task-success",
-            "acme-review-bot",
+            "pr-review-agent",
             "pr-42",
             "review",
         ),
@@ -202,7 +202,7 @@ def test_a_message_list_is_stored_as_atif(client, captured_writes):
         "/transcript",
         json={
             **REPLY,
-            "agent": "acme-review-bot gpt-5",
+            "agent": "pr-review-agent gpt-5",
             "eval_name": "human-satisfaction",
             "messages": MESSAGES,
         },
@@ -211,7 +211,7 @@ def test_a_message_list_is_stored_as_atif(client, captured_writes):
     [record] = captured_writes
     assert isinstance(record, Transcript)
     assert record.atif["session_id"] == "pr-42"
-    assert record.atif["agent"] == {"name": "acme-review-bot", "model_name": "gpt-5"}
+    assert record.atif["agent"] == {"name": "pr-review-agent", "model_name": "gpt-5"}
     assert [step["source"] for step in record.atif["steps"]] == ["user", "agent"]
 
 

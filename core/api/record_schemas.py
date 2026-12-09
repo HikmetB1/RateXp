@@ -47,7 +47,7 @@ class Reply(BaseModel):
 
     session_id: str | None = None  # server fills if missing
     skill_name: str | None = None  # absent when the rating is for a whole run
-    agent: str  # required; names the agent, e.g. "acme-review-bot"
+    agent: str  # required; names the agent, e.g. "pr-review-agent"
     evals: list[str] | None = None  # the evals the question offered, as in evals/; None = all
     reply: str  # required; the person's words, as they wrote them
     # Idempotency key; each rating gets "<request_id>:<eval name>", dedup when present.

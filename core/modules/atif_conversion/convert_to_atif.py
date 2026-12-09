@@ -22,7 +22,7 @@ def convert_to_atif(messages: list, *, session_id: str | None, agent: str | None
     """The ATIF trajectory of `messages`. Raises ValueError when the list is empty or no
     adapter recognizes its shape.
 
-    `agent` is the RateXp agent label, e.g. "acme-review-bot gpt-5"; its second word, if
+    `agent` is the RateXp agent label, e.g. "pr-review-agent gpt-5"; its second word, if
     any, is the model name, as for the coding agents.
     """
     if not isinstance(messages, list) or not messages:

@@ -15,7 +15,7 @@
  *
  *     import { RateXp } from "@ratexp/ratexp"; // or "./ratexp" for the downloaded file
  *
- *     const rx = new RateXp({ agent: "acme-review-bot" });
+ *     const rx = new RateXp({ agent: "pr-review-agent" });
  *     await postComment(await rx.ratingQuestion()); // every eval of core, or ratingQuestion([...])
  *     // ... the person replies, for example "satisfied yes, store, great review"
  *     const rating = await rx.sendReply(replyText, { sessionId: "pr-42", messages });

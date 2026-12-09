@@ -62,7 +62,7 @@ def test_every_reader_implements_the_interface():
 
 
 def test_an_openai_review_becomes_its_steps_in_order():
-    atif = convert_to_atif(OPENAI_REVIEW, session_id="pr-42", agent="acme-review-bot gpt-5")
+    atif = convert_to_atif(OPENAI_REVIEW, session_id="pr-42", agent="pr-review-agent gpt-5")
     assert _steps(atif) == [
         {"source": "system", "message": "You review pull requests."},
         {"source": "user", "message": "Review PR #42: add login\n+ query = f'... {name}'"},
@@ -79,7 +79,7 @@ def test_an_openai_review_becomes_its_steps_in_order():
 
 
 def test_an_anthropic_review_keeps_the_thinking_and_the_tool_result():
-    atif = convert_to_atif(ANTHROPIC_REVIEW, session_id="pr-42", agent="acme-review-bot")
+    atif = convert_to_atif(ANTHROPIC_REVIEW, session_id="pr-42", agent="pr-review-agent")
     assert _steps(atif) == [
         {"source": "user", "message": "Review PR #42: add login\n+ query = f'... {name}'"},
         {
@@ -95,10 +95,10 @@ def test_an_anthropic_review_keeps_the_thinking_and_the_tool_result():
 
 
 def test_the_atif_around_the_steps_is_the_same_as_for_a_coding_agent():
-    atif = convert_to_atif(OPENAI_REVIEW, session_id="pr-42", agent="acme-review-bot gpt-5")
+    atif = convert_to_atif(OPENAI_REVIEW, session_id="pr-42", agent="pr-review-agent gpt-5")
     assert atif["schema_version"] == SCHEMA_VERSION
     assert atif["session_id"] == "pr-42"
-    assert atif["agent"] == {"name": "acme-review-bot", "model_name": "gpt-5"}
+    assert atif["agent"] == {"name": "pr-review-agent", "model_name": "gpt-5"}
     # A message list carries no token usage: unknown, not zero.
     assert atif["final_metrics"] == {
         "total_prompt_tokens": None,
@@ -109,8 +109,8 @@ def test_the_atif_around_the_steps_is_the_same_as_for_a_coding_agent():
 
 
 def test_an_agent_name_without_a_model_has_no_model_name():
-    atif = convert_to_atif(ANTHROPIC_REVIEW, session_id=None, agent="acme-review-bot")
-    assert atif["agent"] == {"name": "acme-review-bot", "model_name": None}
+    atif = convert_to_atif(ANTHROPIC_REVIEW, session_id=None, agent="pr-review-agent")
+    assert atif["agent"] == {"name": "pr-review-agent", "model_name": None}
 
 
 def test_a_plain_chat_reads_the_same_in_both_shapes():

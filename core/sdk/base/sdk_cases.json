@@ -1,6 +1,6 @@
 {
   "about": "The shared test cases of the RateXp SDK; see sdk_contract.md. Each case makes one call on RateXp(agent) against a fake core that answers with core_answers in order. Request bodies are compared without request_id: the runner checks that each POST carries one, that each rating (a /reply or a /feedback) has a new one, and that a /transcript carries the request_id of its rating (the one core's /reply answer gives for its eval, or the one of the /feedback for its eval).",
-  "agent": "acme-review-bot",
+  "agent": "pr-review-agent",
   "cases": [
     {
       "name": "evals returns the evals of core",
@@ -46,7 +46,7 @@
         {"status": 200, "body": {"rating": null}}
       ],
       "expected_requests": [
-        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "reply": "what about the tests?"}}
+        {"method": "POST", "path": "/reply", "body": {"agent": "pr-review-agent", "session_id": "pr-42", "reply": "what about the tests?"}}
       ],
       "expected_result": null
     },
@@ -58,7 +58,7 @@
         {"status": 201, "body": {"rating": {"answers": {"human-satisfaction": false}, "store": false, "comment": "not satisfied, it missed the SQL injection"}, "request_ids": {"human-satisfaction": "r1:human-satisfaction"}}}
       ],
       "expected_requests": [
-        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "reply": "not satisfied, it missed the SQL injection"}}
+        {"method": "POST", "path": "/reply", "body": {"agent": "pr-review-agent", "session_id": "pr-42", "reply": "not satisfied, it missed the SQL injection"}}
       ],
       "expected_result": {"answers": {"human-satisfaction": false}, "store": false, "comment": "not satisfied, it missed the SQL injection"}
     },
@@ -72,9 +72,9 @@
         {"status": 201, "body": {"status": "stored"}}
       ],
       "expected_requests": [
-        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "skill_name": "security-review", "reply": "satisfied yes, solved no, store, it missed the null check"}},
-        {"method": "POST", "path": "/transcript", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "skill_name": "security-review", "eval_name": "human-satisfaction", "score": 1, "comment": "satisfied yes, solved no, store, it missed the null check", "messages": [{"role": "user", "content": "Review PR #42"}, {"role": "assistant", "content": "3 issues found"}]}},
-        {"method": "POST", "path": "/transcript", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "skill_name": "security-review", "eval_name": "human-task-success", "score": 2, "comment": "satisfied yes, solved no, store, it missed the null check", "messages": [{"role": "user", "content": "Review PR #42"}, {"role": "assistant", "content": "3 issues found"}]}}
+        {"method": "POST", "path": "/reply", "body": {"agent": "pr-review-agent", "session_id": "pr-42", "skill_name": "security-review", "reply": "satisfied yes, solved no, store, it missed the null check"}},
+        {"method": "POST", "path": "/transcript", "body": {"agent": "pr-review-agent", "session_id": "pr-42", "skill_name": "security-review", "eval_name": "human-satisfaction", "score": 1, "comment": "satisfied yes, solved no, store, it missed the null check", "messages": [{"role": "user", "content": "Review PR #42"}, {"role": "assistant", "content": "3 issues found"}]}},
+        {"method": "POST", "path": "/transcript", "body": {"agent": "pr-review-agent", "session_id": "pr-42", "skill_name": "security-review", "eval_name": "human-task-success", "score": 2, "comment": "satisfied yes, solved no, store, it missed the null check", "messages": [{"role": "user", "content": "Review PR #42"}, {"role": "assistant", "content": "3 issues found"}]}}
       ],
       "expected_result": {"answers": {"human-satisfaction": true, "human-task-success": false}, "store": true, "comment": "satisfied yes, solved no, store, it missed the null check"}
     },
@@ -86,7 +86,7 @@
         {"status": 201, "body": {"rating": {"answers": {"human-time-saved": true}, "store": false, "comment": "yes"}, "request_ids": {"human-time-saved": "r1:human-time-saved"}}}
       ],
       "expected_requests": [
-        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "chat-7", "evals": ["human-time-saved"], "reply": "yes"}}
+        {"method": "POST", "path": "/reply", "body": {"agent": "pr-review-agent", "session_id": "chat-7", "evals": ["human-time-saved"], "reply": "yes"}}
       ],
       "expected_result": {"answers": {"human-time-saved": true}, "store": false, "comment": "yes"}
     },
@@ -98,7 +98,7 @@
         {"status": 201, "body": {"rating": {"answers": {"human-satisfaction": true}, "store": true, "comment": "True store"}, "request_ids": {"human-satisfaction": "r1:human-satisfaction"}}}
       ],
       "expected_requests": [
-        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "chat-7", "reply": "True store"}}
+        {"method": "POST", "path": "/reply", "body": {"agent": "pr-review-agent", "session_id": "chat-7", "reply": "True store"}}
       ],
       "expected_result": {"answers": {"human-satisfaction": true}, "store": true, "comment": "True store"}
     },
@@ -111,8 +111,8 @@
         {"status": 201, "body": {"status": "stored"}}
       ],
       "expected_requests": [
-        {"method": "POST", "path": "/feedback", "body": {"agent": "acme-review-bot", "session_id": "chat-7", "eval_name": "human-satisfaction", "score": 1, "comment": "quick but wrong"}},
-        {"method": "POST", "path": "/feedback", "body": {"agent": "acme-review-bot", "session_id": "chat-7", "eval_name": "human-task-success", "score": 2, "comment": "quick but wrong"}}
+        {"method": "POST", "path": "/feedback", "body": {"agent": "pr-review-agent", "session_id": "chat-7", "eval_name": "human-satisfaction", "score": 1, "comment": "quick but wrong"}},
+        {"method": "POST", "path": "/feedback", "body": {"agent": "pr-review-agent", "session_id": "chat-7", "eval_name": "human-task-success", "score": 2, "comment": "quick but wrong"}}
       ],
       "expected_result": null
     },
@@ -125,8 +125,8 @@
         {"status": 201, "body": {"status": "stored"}}
       ],
       "expected_requests": [
-        {"method": "POST", "path": "/feedback", "body": {"agent": "acme-review-bot", "session_id": "TICKET-12", "eval_name": "human-requirement-adherence", "score": 2, "comment": null}},
-        {"method": "POST", "path": "/transcript", "body": {"agent": "acme-review-bot", "session_id": "TICKET-12", "eval_name": "human-requirement-adherence", "score": 2, "comment": null, "messages": [{"role": "user", "content": "Summarize TICKET-12"}]}}
+        {"method": "POST", "path": "/feedback", "body": {"agent": "pr-review-agent", "session_id": "TICKET-12", "eval_name": "human-requirement-adherence", "score": 2, "comment": null}},
+        {"method": "POST", "path": "/transcript", "body": {"agent": "pr-review-agent", "session_id": "TICKET-12", "eval_name": "human-requirement-adherence", "score": 2, "comment": null, "messages": [{"role": "user", "content": "Summarize TICKET-12"}]}}
       ],
       "expected_result": null
     },
@@ -138,7 +138,7 @@
         {"status": 503, "body": {"detail": "this core cannot turn replies into ratings: sdk.enabled is off, or the AI model is not set up"}}
       ],
       "expected_requests": [
-        {"method": "POST", "path": "/reply", "body": {"agent": "acme-review-bot", "session_id": "pr-42", "reply": "True store"}}
+        {"method": "POST", "path": "/reply", "body": {"agent": "pr-review-agent", "session_id": "pr-42", "reply": "True store"}}
       ],
       "expected_error": {"status": 503}
     }

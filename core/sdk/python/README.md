@@ -19,7 +19,7 @@ run happened, and the users answer in their own words.
    ```python
    from ratexp import RateXp
 
-   rx = RateXp(agent="acme-review-bot")
+   rx = RateXp(agent="pr-review-agent")
 
    # At the end of the run: post the question where the person is.
    post_comment(rx.rating_question())

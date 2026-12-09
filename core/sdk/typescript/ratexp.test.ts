@@ -137,7 +137,7 @@ test("no core answering rejects with a RateXpError with status 0", async () => {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;
   await new Promise((resolve) => server.close(resolve)); // nothing listens on the port now
-  const rx = new RateXp({ agent: "acme-review-bot", coreUrl: `http://127.0.0.1:${port}` });
+  const rx = new RateXp({ agent: "pr-review-agent", coreUrl: `http://127.0.0.1:${port}` });
   await assert.rejects(rx.ratingQuestion(), (error: unknown) => {
     assert.ok(error instanceof RateXpError);
     assert.equal(error.status, 0);
