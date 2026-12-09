@@ -80,11 +80,6 @@ See [Agent developers](../README.md#or-agent-developers-bundle-the-ratexp-sdk-wi
 in the README.
 <!-- /shared -->
 
-- **The code of the agent:** In the quick start, `post_comment`, `reply_text` and `messages`
-  (in TypeScript, `postComment`, `replyText` and `messages`) stand for the code that your
-  agent already has.
-- **Version:** Python and TypeScript have the same version number, and the same calls.
-
 ### Or download one file
 
 To use no package, download the SDK file from the core that gets the ratings. core writes its
@@ -103,16 +98,15 @@ curl -fsSL https://ratexp-core.azurewebsites.net/sdk/python/ratexp.py -o ratexp.
 curl -fsSL https://ratexp-core.azurewebsites.net/sdk/typescript/ratexp.ts -o ratexp.ts
 ```
 
-- **Your own core:** In the command, replace `https://ratexp-core.azurewebsites.net` with the
-  address of your own core. You set no variable: the downloaded file already holds the
-  address of your own core.
-- **Use the file:** Put the file next to the code of your agent. In Python, the import of
-  the quick start stays the same. In TypeScript, import from the path of the file in place
-  of `@ratexp/ratexp`.
+- **Your own core:** If you run your own core, replace
+  `https://ratexp-core.azurewebsites.net` in the command with the address of your core.
+- **Import the file in your code:** Put the file next to the code of your agent. In Python,
+  keep `from ratexp import RateXp`. In TypeScript, import `RateXp` from the path of the file
+  (for example `./ratexp`) in place of `@ratexp/ratexp`.
 
 ## The reply: any of the evals, in the person's own words
 
-This section shows what the person reads, and which ratings core stores for each reply.
+This section shows what the person reads, and which eval values core stores for each reply.
 
 The person reads the text of `rating_question`, for example:
 
@@ -126,20 +120,24 @@ Say store if I may share what I saw and did, and add any comment.
 The person answers in their own words, in any language. core asks the AI model to read each
 reply:
 
-| Reply of the person | Ratings | Messages stored |
+| Reply of the person | Eval values | Messages stored |
 |---|---|---|
 | `satisfied yes, store, great review` | Satisfied: True | Yes |
 | `satisfied yes, solved no, it missed the null check` | Satisfied: True, solved: False | No |
 | `ja, alles gelöst, darfst du speichern` | Solved: True | Yes |
 | `what about the tests?` | None | No |
 
+core handles each reply this way:
+
 - **Comment:** Each rating stores the whole reply as its comment.
 - **Consent:** The SDK sends the messages only when the reply clearly allows it. Without
   consent, the messages never leave your agent.
-- **Wording:** The admin of core can change the question and the prompt of the AI model,
-  for example to ask in another language. See `sdk` in
-  [Config](../core/README.md#config-every-key-in-configyaml).
-- **Cost:** Each reply costs one call to the AI model.
+- **Cost:** Each reply costs one call to the AI model. The AI model reads the reply and finds
+  the eval values and the consent.
+
+The admin of core can change the words of the question and the prompt of the AI model, for
+example to ask in another language. See `sdk` in
+[Config](../core/README.md#config-every-key-in-configyaml).
 
 ## The messages: the shapes core reads
 
