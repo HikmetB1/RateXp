@@ -165,6 +165,8 @@ run happened, and the users answer in their own words.
    ```python
    from ratexp import RateXp
 
+   # The ratings go to the hosted RateXp core, for a trial.
+   # For your own core, set the environment variable RATEXP_URL, or pass core_url.
    rx = RateXp(agent="pr-review-agent")
 
    # At the end of the run: post the question where the person is.
@@ -181,6 +183,8 @@ run happened, and the users answer in their own words.
    ```typescript
    import { RateXp } from "@ratexp/ratexp";
 
+   // The ratings go to the hosted RateXp core, for a trial.
+   // For your own core, set the environment variable RATEXP_URL, or pass coreUrl.
    const rx = new RateXp({ agent: "pr-review-agent" });
 
    // At the end of the run: post the question where the person is.
@@ -194,10 +198,7 @@ run happened, and the users answer in their own words.
    ```
 <!-- shared:end sdk-quick-start -->
 
-- **Where the ratings go:** The SDK sends the ratings to the hosted RateXp core, for a trial.
-  For real use, deploy your own core and set `RATEXP_URL`. See
-  [Where the ratings go](./docs/sdk.md#where-the-ratings-go-hosted-core-or-your-own-core).
-- **More:** See [SDK](./docs/sdk.md).
+For more about the SDK, see [SDK](./docs/sdk.md).
 
 <!-- shared:end quick-start -->
 

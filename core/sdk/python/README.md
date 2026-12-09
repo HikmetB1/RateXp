@@ -19,6 +19,8 @@ run happened, and the users answer in their own words.
    ```python
    from ratexp import RateXp
 
+   # The ratings go to the hosted RateXp core, for a trial.
+   # For your own core, set the environment variable RATEXP_URL, or pass core_url.
    rx = RateXp(agent="pr-review-agent")
 
    # At the end of the run: post the question where the person is.

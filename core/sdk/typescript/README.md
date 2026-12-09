@@ -19,6 +19,8 @@ run happened, and the users answer in their own words.
    ```typescript
    import { RateXp } from "@ratexp/ratexp";
 
+   // The ratings go to the hosted RateXp core, for a trial.
+   // For your own core, set the environment variable RATEXP_URL, or pass coreUrl.
    const rx = new RateXp({ agent: "pr-review-agent" });
 
    // At the end of the run: post the question where the person is.
