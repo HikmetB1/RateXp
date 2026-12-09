@@ -69,13 +69,13 @@ def make_block_tabbed_box(match: re.Match, group: int, page: Page) -> str:
             "such as **Claude Code:**, with two or more tabs before <!-- /tabs -->"
         )
     parts = ['<div class="code-tabs block-tabs">']
-    for number, (tab, label) in enumerate(zip(tabs, labels), 1):
+    for number, (tab, label) in enumerate(zip(tabs, labels, strict=True), 1):
         tab_id = f"block-tabs-{group}-{number}"
         checked = " checked" if number == 1 else ""
         parts += [
             f'<input type="radio" name="block-tabs-{group}" id="{tab_id}"{checked}>',
             f'<label for="{tab_id}">{label["label"]}</label>',
-            f'<div class="block-tab">{tab[label.end():]}</div>',
+            f'<div class="block-tab">{tab[label.end() :]}</div>',
         ]
     return "".join([*parts, "</div>"])
 
