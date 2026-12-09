@@ -2,10 +2,8 @@
 
 - [How the SDK works](#how-the-sdk-works-ask-where-the-run-happened)
 - [Quick start](#quick-start-bundle-the-sdk-with-your-agent)
-- [The calls](#the-calls-what-each-call-does)
 - [The reply](#the-reply-any-of-the-evals-in-the-persons-own-words)
 - [The messages](#the-messages-the-shapes-core-reads)
-- [Where the ratings go](#where-the-ratings-go-hosted-core-or-your-own-core)
 - [Errors](#errors-what-the-sdk-raises)
 
 ## How the SDK works: ask where the run happened
@@ -14,29 +12,66 @@ The RateXp SDK is for your own agent: for example, a chatbot, a pull request rev
 an agent that summarizes Jira tickets, etc. The person who used the agent rates the whole run
 in the same place where the run happened. The person does not open a new page.
 
-1. **Ask:** At the end of a run, your agent gets the rating question from core, and posts the
-   question where the person is: in the chat, in a comment on the pull request, or in a
-   comment on the Jira ticket. The question lists the evals of core, or only the evals that
-   you name.
-2. **Reply:** The person answers any of the evals in the same place, in their own words, for
-   example `satisfied yes, store, great review`.
-3. **Send:** Your agent gives the reply and its message list to the SDK, in one call. core
-   reads the reply and stores one rating for each eval that the person answered. Only when
-   the reply says `store`, the SDK then sends the message list too. In the examples, the
-   message list holds the chat, or the pull request with its diff and the review, or the
-   ticket and the summary.
+The chart shows each call of the SDK and its requests to core:
 
-- **Same steps as for a coding agent:** core masks the personal data in the messages, labels
-  the rating and the conversation and writes the rating and the conversation to each
-  destination. See
-  [How RateXp works](../README.md#how-ratexp-works-from-hook-to-destination).
-- **Labels:** core labels each rating with the label groups in `core/config.yaml`, and labels
-  the conversation again when the reply says `store`. The label groups that RateXp ships
-  describe coding work. For your own agent, the admin of your core can define other label
-  groups. See [Labels](../README.md#feature-labels).
-- **Not a rating:** When the reply answers no eval (for example, the person asks a new
-  question), the SDK stores nothing and returns nothing. Your agent then handles the reply as
-  usual.
+```mermaid
+sequenceDiagram
+    participant P as Person
+    participant A as Your agent
+    participant S as RateXp SDK
+    participant C as core
+    participant D as Destinations
+
+    Note over P,C: At the end of a run
+    A->>S: rating_question(evals)
+    S->>C: GET /rating-question
+    C-->>S: The question
+    S-->>A: The question
+    A->>P: Post the question<br/>where the run happened
+
+    Note over P,D: When the person replies
+    P->>A: A reply in their own words
+    A->>S: send_reply(reply,<br/>session_id, messages)
+    S->>C: POST /reply
+    C->>C: Read the masked reply<br/>with the AI model,<br/>label each rating
+    C->>D: Write one rating for<br/>each answered eval
+    C-->>S: The ratings<br/>(answers, store, comment)
+    opt The reply says store
+        S->>C: POST /transcript<br/>for each rating
+        C->>C: Mask the personal data,<br/>label the conversation
+        C->>D: Write the conversation
+    end
+    S-->>A: The ratings, or nothing when<br/>the reply answers no eval
+
+    Note over P,D: Or, with your own buttons
+    A->>S: evals()
+    S->>C: GET /evals
+    C-->>S: The evals and their questions
+    S-->>A: The evals
+    P->>A: True or False for each eval,<br/>yes or no to store
+    A->>S: send_rating(answers,<br/>session_id, store, messages)
+    S->>C: POST /feedback for each eval,<br/>POST /transcript when store is true
+    C->>D: Write the ratings,<br/>and the conversation
+```
+
+- **`RateXp(agent)`:** The name of your agent. The dashboards show the ratings under this
+  name. To show the model too, add the model as the second word: `pr-review-agent gpt-5`.
+- **`evals`:** Optional. The names of the evals to ask, for example
+  `rating_question(["human-satisfaction"])`. Without names, the question asks every eval of
+  core, with the default eval first. When you name evals, give the same names to
+  `send_reply`. See
+  [Available human evals](../README.md#available-human-evals-the-question-of-each-eval).
+- **`session_id`:** One ID for each run, for example the number of the pull request, the ID
+  of the chat or the key of the Jira ticket.
+- **`skill_name`:** Optional, in `send_reply` and `send_rating`. The part of your agent that
+  ran, for example `security-review`. The dashboards show the rating as a skill rating.
+- **Labels:** core labels each rating and each conversation with the label groups in
+  `core/config.yaml`. The label groups that RateXp ships describe coding work. For your own
+  agent, the admin of your core can define other label groups. See
+  [Labels](../README.md#feature-labels).
+
+For the exact requests of each call, see the
+[SDK contract](../core/sdk/base/sdk_contract.md).
 
 ## Quick start: bundle the SDK with your agent
 
@@ -48,21 +83,12 @@ in the README.
 - **The code of the agent:** In the quick start, `post_comment`, `reply_text` and `messages`
   (in TypeScript, `postComment`, `replyText` and `messages`) stand for the code that your
   agent already has.
-- **Bundle the SDK with your agent:** Put `ratexp` in the dependencies of your agent, for example
-  `ratexp==0.1.0` in `requirements.txt`, or `"@ratexp/ratexp": "0.1.0"` in `package.json`.
-- **Python:** Python 3.9 or later. No dependencies.
-- **TypeScript:** Node.js 20 or later, or any other runtime with `fetch`. An ES module with
-  type definitions. No dependencies.
-- **Core:** The SDK sends the ratings to the hosted core. To send them to your own core, set
-  the environment variable `RATEXP_URL` to the address of your core, or give the address in
-  code (`core_url` in Python, `coreUrl` in TypeScript). See
-  [Where the ratings go](#where-the-ratings-go-hosted-core-or-your-own-core).
 - **Version:** Python and TypeScript have the same version number, and the same calls.
 
 ### Or download one file
 
-To use no package, download the file for your language from the core that your agent sends
-the ratings to. The file already holds the address of that core:
+To use no package, download the SDK file from the core that gets the ratings. core writes its
+own address into the file, so the file sends the ratings to that core:
 
 <!-- tabs -->
 **Python:**
@@ -77,45 +103,18 @@ curl -fsSL https://ratexp-core.azurewebsites.net/sdk/python/ratexp.py -o ratexp.
 curl -fsSL https://ratexp-core.azurewebsites.net/sdk/typescript/ratexp.ts -o ratexp.ts
 ```
 
-- **Your own core:** Put the address of your own core in place of
-  `https://ratexp-core.azurewebsites.net`.
-- **Same code:** The file is the same code as the package. `RATEXP_URL` and the address in
-  code also work with the downloaded file.
-
-## The calls: what each call does
-
-The quick start above uses `rating_question` and `send_reply`. These are all the calls of
-the SDK, and the arguments that the calls share:
-
-- **`RateXp(agent)`:** The name of your agent. The dashboards show the ratings under this
-  name. To show the model too, add the model as the second word: `pr-review-agent gpt-5`.
-- **`evals()`:** Returns the evals of core: the default eval, and each eval with its question
-  and the meaning of its two answers. See
-  [Available human evals](../README.md#available-human-evals-the-question-of-each-eval).
-- **`rating_question(evals)`:** Returns the text to post: one line for each eval, then how to
-  share and comment. Without eval names, the text lists every eval of core, with the default
-  eval first. To ask fewer, give their names, for example
-  `rating_question(["human-satisfaction"])`.
-- **`send_reply(reply, session_id, ...)`:** Sends the reply. core stores one rating for each
-  eval that the person answered. Returns the ratings (`answers`, `store` and `comment`), or
-  nothing when the reply answers no eval. If you named evals in `rating_question`, give the
-  same names in `evals`. The ratings are already stored when `send_reply` returns: the result
-  only tells your agent what the person said, for example to thank the person.
-- **`send_rating(answers, session_id, ...)`:** Stores answers that your own buttons
-  collected, for example in your own web chat: `answers` maps each eval name to true or
-  false. Set `store` to true only when the person agreed to store the messages.
-- **`session_id`:** One ID for each run, for example the number of the pull request, the ID
-  of the chat or the key of the Jira ticket.
-- **`skill_name`:** Optional. The part of your agent that ran, for example `security-review`.
-  The dashboards show the rating as a skill rating.
-
-For the exact requests of each call, see the
-[SDK contract](../core/sdk/base/sdk_contract.md).
+- **Your own core:** In the command, replace `https://ratexp-core.azurewebsites.net` with the
+  address of your own core. You set no variable: the downloaded file already holds the
+  address of your own core.
+- **Use the file:** Put the file next to the code of your agent. In Python, the import of
+  the quick start stays the same. In TypeScript, import from the path of the file in place
+  of `@ratexp/ratexp`.
 
 ## The reply: any of the evals, in the person's own words
 
-The text of `rating_question` lists the evals, then asks for `store` and a comment. For
-example:
+This section shows what the person reads, and which ratings core stores for each reply.
+
+The person reads the text of `rating_question`, for example:
 
 ```text
 How did this go? Answer any of these:
@@ -124,6 +123,9 @@ How did this go? Answer any of these:
 Say store if I may share what I saw and did, and add any comment.
 ```
 
+The person answers in their own words, in any language. core asks the AI model to read each
+reply:
+
 | Reply of the person | Ratings | Messages stored |
 |---|---|---|
 | `satisfied yes, store, great review` | Satisfied: True | Yes |
@@ -131,65 +133,36 @@ Say store if I may share what I saw and did, and add any comment.
 | `ja, alles gelöst, darfst du speichern` | Solved: True | Yes |
 | `what about the tests?` | None | No |
 
-- **Wording:** The admin of core can change the first line, the last line and the words
-  for `{subject}`, for example to ask in another language. The admin can also change the
-  prompt that the AI model reads each reply with. See `sdk` in
+- **Comment:** Each rating stores the whole reply as its comment.
+- **Consent:** The SDK sends the messages only when the reply clearly allows it. Without
+  consent, the messages never leave your agent.
+- **Wording:** The admin of core can change the question and the prompt of the AI model,
+  for example to ask in another language. See `sdk` in
   [Config](../core/README.md#config-every-key-in-configyaml).
-- **Read by the AI model:** core asks the AI model to read each reply, in any language. The
-  model gets a copy of the reply with the personal data masked. When `sdk.enabled` is false,
-  or `AZURE_OPENAI_ENDPOINT` is not set, core cannot read a reply, and `send_reply` raises an
-  error with status 503.
-- **One rating for each answer:** Each eval that the person answered becomes its own rating.
-  The ratings of one reply have the same comment and the same `store` choice.
-- **Comment:** The comment of each rating is the whole reply, as the person wrote it.
-- **Consent:** The messages are stored only when the reply clearly allows it, as the prompt
-  in `sdk.reply_prompt` tells the model. The SDK sends the messages only after core reads the
-  reply, so messages without consent never leave your agent. With consent, the SDK sends the
-  messages once for each rating, as the plugin does.
-- **Cost:** Each reply costs one call to the AI model. core also labels each rating and
-  each stored conversation, as for the plugin.
+- **Cost:** Each reply costs one call to the AI model.
 
 ## The messages: the shapes core reads
 
-Give the message list that your agent sends to its model. core reads these shapes:
+This section shows what to give as `messages` to `send_reply` and `send_rating`.
 
-- **OpenAI Chat Completions:** `system`, `user`, `assistant` and `tool` messages, with
-  `tool_calls`. Azure OpenAI and most OpenAI-compatible APIs use this shape. LangChain
-  converts its messages to this shape with `convert_to_openai_messages`.
-- **Anthropic Messages:** `user` and `assistant` messages with `text`, `thinking`, `tool_use`
-  and `tool_result` blocks. The Claude Agent SDK and the Anthropic client libraries use this
+Give the message list that your agent already sends to its model. core reads two shapes:
+
+- **OpenAI Chat Completions:** Azure OpenAI and most OpenAI-compatible APIs use this shape.
+  LangChain converts its messages to this shape with `convert_to_openai_messages`.
+- **Anthropic Messages:** The Claude Agent SDK and the Anthropic client libraries use this
   shape.
 
-- **What core keeps:** The text of each message, the tool calls with their arguments, the tool
-  results and the thinking. core keeps no images.
-- **Format:** core stores the messages as ATIF, the same format as the conversations of the
-  coding agents. See [Transcripts](../README.md#feature-transcripts).
-- **Tokens:** A message list holds no token counts, so the token totals of the conversation
-  stay empty.
-- **Other shapes:** core refuses a message list in any other shape with 422.
-
-## Where the ratings go: hosted core or your own core
-
-- **Try the SDK on the hosted core:** The SDK sends the ratings to the hosted core when you
-  set no other core. The hosted RateXp app shows the ratings of all users together, with no
-  login. Use the hosted core only for a trial.
-- **Real use, on your own core:** Deploy your own copy of RateXp, and set `RATEXP_URL` to the
-  address of your own core. Your ratings and conversations then go only to your own
-  destinations. See [Custom deploy](./custom-deploy.md).
-- **Custom evals:** Your own core can ask your own evals. See
-  [Custom human evals](./human-evals.md#custom-human-evals-copy-the-base-file).
-- **License:** The SDK has the same license as the rest of RateXp, the RateXp Source
-  Available License. Read the license before you ship the SDK inside an agent that other
-  people use: to supply RateXp code to other people, you can need written permission. See
-  [License](../README.md#license-what-you-may-do-with-ratexp).
+core keeps the text, the tool calls, the tool results and the thinking of each message. core
+keeps no images.
 
 ## Errors: what the SDK raises
 
-When core does not take a request, the SDK raises a `RateXpError` (in TypeScript, the
-promise rejects with a `RateXpError`). `status` holds the HTTP status of core:
+When core does not take a request, the SDK raises a `RateXpError`. In TypeScript, the promise
+rejects with a `RateXpError`. `status` holds the HTTP status of core:
 
-- **0:** core did not answer: no connection, or no answer in time (30 seconds by default).
-- **422:** An unknown eval name, or a message list in a shape that core does not read.
-- **502:** The AI model could not read the reply. Ask the person again.
-- **503:** core cannot turn replies into ratings (`sdk.enabled` is false, or the AI model is
-  not set up), or no destination accepted the rating.
+| Status | Cause |
+|---|---|
+| `0` | core did not answer: no connection, or no answer in time (30 seconds by default). |
+| `422` | An unknown eval name, or a message list in a shape that core does not read. |
+| `502` | The AI model could not read the reply. Ask the person again. |
+| `503` | core cannot read replies (`sdk.enabled` is false, or the AI model is not set up), or no destination accepted the rating. |

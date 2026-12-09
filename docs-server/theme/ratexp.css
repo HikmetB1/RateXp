@@ -306,7 +306,8 @@
   mask: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm0 2h7v5h5v11H6zm2 8v2h8v-2zm0 4v2h5v-2z"/></svg>') center / contain no-repeat;
 }
 
-.md-typeset .language-bash span.filename::before {
+.md-typeset .language-bash span.filename::before,
+.md-typeset span.filename.language-bash::before {
   -webkit-mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 19V7H4v12zm0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-7 14v-2h5v2zm-3.42-4L5.57 9H8.4l3.3 3.3c.39.39.39 1.03 0 1.42L8.42 17H5.59z"/></svg>');
   mask-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 19V7H4v12zm0-16a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm-7 14v-2h5v2zm-3.42-4L5.57 9H8.4l3.3 3.3c.39.39.39 1.03 0 1.42L8.42 17H5.59z"/></svg>');
 }
@@ -325,10 +326,11 @@
   border-radius: 0;
 }
 
-/* A code box with tabs (tab_code_blocks.py): the title bar, a row of tabs under it, then
-   the code of the open tab. The open tab is underlined in the accent colour; the other tabs
-   are dimmed. Each tab is a hidden radio button, its label and its code, in that order;
-   flex order lifts the labels into one row above all the code. */
+/* A code box with tabs (tab_code_blocks.py): the title bar of the open tab, a row of tabs
+   under it, then the code of the open tab. The open tab is underlined in the accent colour;
+   the other tabs are dimmed. Each tab is a hidden radio button, its label, its code and its
+   title bar, in that order; flex order lifts the title bar and the labels into rows above
+   all the code. */
 
 .md-typeset .code-tabs {
   display: flex;
@@ -336,8 +338,13 @@
 }
 
 .md-typeset .code-tabs > span.filename {
+  display: none;
   flex: 0 0 100%;
   order: -2;
+}
+
+.md-typeset .code-tabs > input:checked + label + pre + span.filename {
+  display: flex;
 }
 
 .md-typeset .code-tabs > input {

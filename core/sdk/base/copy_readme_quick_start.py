@@ -1,12 +1,13 @@
 """Copy the "Agent developers" quick start of the root README.md into the README of each package.
 
 The quick start lives once, in the root README, between <!-- shared:start sdk-quick-start -->
-and <!-- shared:end sdk-quick-start -->. Each of its code blocks for one language sits under a
-**Python:** or a **TypeScript:** tab label. PyPI and npm show a package's README.md as it is,
+and <!-- shared:end sdk-quick-start -->. Each of its code blocks sits under a tab label: a
+language (**Python:**, **TypeScript:**) or the dependency file of a language
+(**requirements.txt:**, **package.json:**). PyPI and npm show a package's README.md as it is,
 with no includes, so each package README holds a copy of the quick start between
 <!-- quick-start:start --> and <!-- quick-start:end -->: the text and the code blocks of its own
-language, without those of the other languages. Relative links point to the repo on GitHub.
-This script writes that copy.
+language and its dependency file, without those of the other languages. The dependency file
+keeps its label line. Relative links point to the repo on GitHub. This script writes that copy.
 
     python3 core/sdk/base/copy_readme_quick_start.py           # write the copies
     python3 core/sdk/base/copy_readme_quick_start.py --check   # fail when a copy is stale
@@ -29,10 +30,11 @@ SECTION = re.compile(
     r"^<!-- shared:start sdk-quick-start -->\n(.*?)^<!-- shared:end sdk-quick-start -->$",
     re.M | re.S,
 )
-# The README of each package, by the tab label of its code blocks in the quick start.
+# The README of each package, and the tab labels of the code blocks it keeps: the language,
+# then the dependency file of the language.
 TARGETS = {
-    "Python": SDK / "python" / "README.md",
-    "TypeScript": SDK / "typescript" / "README.md",
+    SDK / "python" / "README.md": ("Python", "requirements.txt"),
+    SDK / "typescript" / "README.md": ("TypeScript", "package.json"),
 }
 TAB_LABEL = re.compile(r"^[ ]*\*\*(?P<label>[^*]+):\*\*[ ]*$")
 TABS = re.compile(r"^[ ]*<!-- tabs -->[ ]*$")
@@ -49,8 +51,9 @@ def _absolute(match: re.Match) -> str:
     return f"]({REPO}/blob/main/{path}{anchor})" if path else f"]({REPO}{anchor})"
 
 
-def quick_start_for(readme: str, label: str) -> str:
-    """The quick start, with only the code blocks of `label`, and links made absolute."""
+def quick_start_for(readme: str, labels: tuple[str, ...]) -> str:
+    """The quick start, with only the code blocks of `labels`, and links made absolute. The
+    label line of the first label goes; the label lines of the others stay."""
     section = SECTION.search(readme)
     if not section:
         raise SystemExit(f"{SOURCE}: no <!-- shared:start sdk-quick-start --> section")
@@ -65,15 +68,16 @@ def quick_start_for(readme: str, label: str) -> str:
         elif skipping or (not in_code and TABS.match(line)):
             continue
         elif not in_code and (tab := TAB_LABEL.match(line)):
-            skipping = tab["label"] != label
-            continue
+            skipping = tab["label"] not in labels
+            if skipping or tab["label"] == labels[0]:
+                continue
         if not in_code:
             line = RELATIVE_LINK.sub(_absolute, line)
         kept.append(line.rstrip())
     # One blank line where a removed tab left several.
     text = re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip("\n")
     if "```" not in text:
-        raise SystemExit(f"{SOURCE}: the SDK quick start has no **{label}:** code block")
+        raise SystemExit(f"{SOURCE}: the SDK quick start has no **{labels[0]}:** code block")
     return text + "\n"
 
 
@@ -89,9 +93,9 @@ def with_copy(package_readme: str, copy: str, target: Path) -> str:
 def main(check: bool) -> int:
     readme = SOURCE.read_text(encoding="utf-8")
     stale = []
-    for label, target in TARGETS.items():
+    for target, labels in TARGETS.items():
         text = target.read_text(encoding="utf-8")
-        copied = with_copy(text, quick_start_for(readme, label), target)
+        copied = with_copy(text, quick_start_for(readme, labels), target)
         if copied == text:
             continue
         stale.append(target)

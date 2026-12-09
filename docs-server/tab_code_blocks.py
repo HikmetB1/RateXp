@@ -3,7 +3,7 @@
 GitHub cannot show tabs, so a page writes each tab as a bold label line ("**Claude Code:**")
 and its own block - a code block, or one paragraph or list - and puts `<!-- tabs -->`, which
 GitHub hides, on the line above the first label. On the site the labelled blocks become one
-box: the first block's title bar (code only), a row of tabs under it, and the block of the
+box: the title bar of the open tab (code only), a row of tabs under it, and the block of the
 open tab. theme/ratexp.css draws the box; the tabs are radio buttons, so they work without
 JavaScript, and Material's copy button copies the open tab only.
 
@@ -38,14 +38,25 @@ TAB = re.compile(
 BLOCK_TAB = "<!-- tab -->"
 BLOCK_TABS = re.compile(r"<!-- tab -->(?P<tabs>.*?)<!-- /tabs -->", re.S)
 BLOCK_TAB_LABEL = re.compile(r"\s*<p><strong>(?P<label>[^<]+):</strong></p>")
+LANGUAGE = re.compile(r"\blanguage-\S+")
+
+
+def title_bar(tab: re.Match) -> str:
+    """The title bar of a code tab, with the language class of the tab's code, so the
+    stylesheet picks the icon of the tab; empty for a tab without a title bar."""
+    if not tab["title"]:
+        return ""
+    language = LANGUAGE.search(tab["box_class"])
+    if not language:
+        return tab["title"]
+    return tab["title"].replace('class="filename"', f'class="filename {language[0]}"', 1)
 
 
 def make_tabbed_box(tabs: list[re.Match], group: int) -> str:
     """One box holding every tab; tab 1 is open. Each radio button sits right before its
-    label and its block, so the stylesheet can show the open one with `:checked +` alone."""
-    first = tabs[0]
-    box_class = first["box_class"] if first["box_class"] else "highlight"
-    parts = [f'<div class="{box_class} code-tabs">', first["title"] or ""]
+    label, its block and its title bar, so the stylesheet can show the open one with
+    `:checked +` alone. The box has no language class: each title bar has its own."""
+    parts = ['<div class="highlight code-tabs">']
     for number, tab in enumerate(tabs, 1):
         tab_id = f"code-tabs-{group}-{number}"
         checked = " checked" if number == 1 else ""
@@ -54,6 +65,7 @@ def make_tabbed_box(tabs: list[re.Match], group: int) -> str:
             f'<input type="radio" name="code-tabs-{group}" id="{tab_id}"{checked}>',
             f'<label for="{tab_id}">{tab["label"]}</label>',
             body,
+            title_bar(tab),
         ]
     return "".join([*parts, "</div>"])
 

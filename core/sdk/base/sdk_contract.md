@@ -68,9 +68,10 @@ the whole reply.
    records each request. Compare the recorded requests and the result with the case.
 3. Package the file for the registry of the language, with the same version and the repo's
    `LICENSE`, and publish it in `.github/workflows/publish-sdk.yml`. Add a tab for the
-   language to both steps of the "Agent developers" quick start of the root `README.md`, put
+   language to both steps of the "Agent developers" quick start of the root `README.md`, and
+   a tab for the dependency file of the language to step 1. Put
    `<!-- quick-start:start -->` and `<!-- quick-start:end -->` lines in the README of the
-   package, and add the tab label and the README to `TARGETS` in
+   package, and add the README with the two tab labels to `TARGETS` in
    `base/copy_readme_quick_start.py`.
 4. Serve the file: add a route next to `get_python_sdk` in `api/serve_http.py`, and a `COPY`
    line next to the other SDK files in `core/Dockerfile`.

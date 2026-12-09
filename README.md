@@ -142,7 +142,7 @@ with the RateXp SDK. At the end of a run, the agent asks its users the human eva
 run happened, and the users answer in their own words.
 
 1. **Install the SDK:** Type the command, or add the package to the dependencies of the
-   agent (`requirements.txt` or `package.json`).
+   agent.
 
    <!-- tabs -->
    **Python:**
@@ -155,6 +155,20 @@ run happened, and the users answer in their own words.
 
    ```bash
    npm install @ratexp/ratexp
+   ```
+
+   **requirements.txt:**
+
+   ```text title="requirements.txt"
+   ratexp
+   ```
+
+   **package.json:**
+
+   ```json title="package.json"
+   "dependencies": {
+     "@ratexp/ratexp": "latest"
+   }
    ```
 
 2. **Ask for a rating at the end of a run:** Post the question where the person is, then
