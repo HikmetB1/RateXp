@@ -121,7 +121,9 @@ developer bundles the RateXp SDK with their own agent one time. See
 **Side notes:**
 
 - **Cursor hooks file:** The plugin changes `~/.cursor/hooks.json` and keeps a copy of your
-  old file as `~/.cursor/hooks.json.ratexp-backup`.
+  old file as `~/.cursor/hooks.json.ratexp-backup`. Only the Cursor CLI needs the copy,
+  because RateXp changes a Cursor file. RateXp changes no file of other coding agents, for
+  example Claude Code.
 - **Updates:** When a newer version of the plugin is available, RateXp shows a message that
   tells how to update.
 - <strong style="color: #e23a2e">Oh yes, it is annoying to always be asked for a rating.</strong>
